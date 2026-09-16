@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Create Attendance Session</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #172033;
+        }
+
+        .page {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            margin: 0 0 8px;
+            font-size: 30px;
+        }
+
+        .header p {
+            margin: 0;
+            color: #6b7280;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            margin-bottom: 7px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input,
+        select {
+            padding: 12px;
+            border: 1px solid #d7dce5;
+            border-radius: 9px;
+            font-size: 15px;
+            background: white;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #286bd6;
+        }
+
+        .button-row {
+            margin-top: 25px;
+            display: flex;
+            gap: 12px;
+        }
+
+        button {
+            border: none;
+            padding: 13px 22px;
+            border-radius: 9px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            background: #17324d;
+            color: white;
+        }
+
+        button:hover {
+            background: #286bd6;
+        }
+
+        .cancel {
+            padding: 13px 22px;
+            border-radius: 9px;
+            text-decoration: none;
+            border: 1px solid #d7dce5;
+            color: #374151;
+            background: white;
+        }
+
+        @media (max-width: 700px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full {
+                grid-column: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="page">
+
+    <div class="header">
+        <h1>Create Attendance Session</h1>
+        <p>Create a lecture, practical, lab, or other attendance session.</p>
+    </div>
+
+    <div class="card">
+
+        <form action="/create-session" method="POST">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="subject_id">Subject</label>
+
+                    <select id="subject_id" name="subject_id" required>
+                        <option value="">Select Subject</option>
+                        <option value="1">Mathematics</option>
+                        <option value="2">Digital System Design</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="teacher_id">Teacher</label>
+
+                    <select id="teacher_id" name="teacher_id" required>
+                        <option value="">Select Teacher</option>
+                        <option value="1">Demo Faculty (FAC001)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="session_date">Session Date</label>
+
+                    <input
+                        type="date"
+                        id="session_date"
+                        name="session_date"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="session_type">Session Type</label>
+
+                    <select id="session_type" name="session_type" required>
+                        <option value="">Select Type</option>
+                        <option value="Lecture">Lecture</option>
+                        <option value="Practical">Practical</option>
+                        <option value="Tutorial">Tutorial</option>
+                        <option value="Lab">Lab</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="start_time">Start Time</label>
+
+                    <input
+                        type="time"
+                        id="start_time"
+                        name="start_time"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="end_time">End Time</label>
+
+                    <input
+                        type="time"
+                        id="end_time"
+                        name="end_time"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="room">Room / Lab</label>
+
+                    <input
+                        type="text"
+                        id="room"
+                        name="room"
+                        placeholder="Example: Room 101"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="attendance_units">Attendance Units</label>
+
+                    <input
+                        type="number"
+                        id="attendance_units"
+                        name="attendance_units"
+                        value="1"
+                        min="1"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <div class="button-row">
+
+                <button type="submit">
+                    Create Session
+                </button>
+
+                <a href="/" class="cancel">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ organization[1] }} - Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body>
+
+    <div class="app-shell">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">?</div>
+
+                <div>
+                    <div class="brand-name">ATTENDX</div>
+                    <div class="brand-subtitle">Smart Attendance</div>
+                </div>
+            </div>
+
+            <div class="menu-title">WORKSPACE</div>
+
+            <nav class="sidebar-menu">
+
+                <a href="#" class="menu-item active">
+                    <span>?</span>
+                    <span>Overview</span>
+                </a>
+
+                <a href="#" class="menu-item">
+                    <span class="nav-icon">PE</span>                    <span>People</span>
+                </a>
+
+                <a href="#" class="menu-item">
+                    <span class="nav-icon">CL</span>                    <span>Classes</span>
+                </a>
+
+                <a href="#" class="menu-item">
+                    <span class="nav-icon">RF</span>                    <span>RFID Devices</span>
+                </a>
+
+                <a href="#" class="menu-item">
+                    <span class="nav-icon">SE</span>                    <span>Sessions</span>
+                </a>
+
+                <a href="#" class="menu-item">
+                    <span class="nav-icon">RP</span>                    <span>Reports</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <a href="#" class="menu-item">
+                    <span class="nav-icon">ST</span>                    <span>Settings</span>
+                </a>
+
+                <a href="/organizations" class="menu-item back-item">
+                    <span class="nav-icon">OR</span>                    <span>Organizations</span>
+                </a>
+
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN AREA -->
+        <main class="main-content">
+
+            <!-- TOP BAR -->
+            <header class="topbar">
+
+                <div>
+                    <div class="page-label">ORGANIZATION WORKSPACE</div>
+
+                    <h1>{{ organization[1] }}</h1>
+                </div>
+
+                <div class="organization-status">
+
+                    <span class="status-dot"></span>
+
+                    <div>
+                        <div class="status-text">Active</div>
+                        <div class="organization-type">
+                            {{ organization[2] }}
+                        </div>
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- DASHBOARD CONTENT -->
+            <section class="dashboard-content">
+
+                <div class="welcome-section">
+
+                    <div>
+                        <p class="eyebrow">CONTROL CENTER</p>
+
+                        <h2>Good evening ??</h2>
+
+                        <p class="welcome-text">
+                            Manage attendance, people, sessions and RFID devices
+                            from one workspace.
+                        </p>
+                    </div>
+
+                    <div class="org-code">
+                        <span>ORG CODE</span>
+                        <strong>{{ organization[3] }}</strong>
+                    </div>
+
+                </div>
+
+
+                <!-- STAT CARDS -->
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-icon">PE</div>                        <div>                            <p>People</p>                            <h3>{{ stats.people }}</h3>
+                        </div>
+                    </div>
+
+
+                    <div class="stat-card">
+                        <div class="stat-icon">OK</div>                        <div>                            <p>Present Today</p>                            <h3>{{ stats.present }}</h3>
+                        </div>
+                    </div>
+
+
+                    <div class="stat-card">
+                        <div class="stat-icon">SE</div>                        <div>                            <p>Sessions</p>                            <h3>{{ stats.sessions }}</h3>
+                        </div>
+                    </div>
+
+
+                    <div class="stat-card">
+                        <div class="stat-icon">RF</div>                        <div>                            <p>RFID Devices</p>                            <h3>{{ stats.devices }}</h3>
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- LOWER GRID -->
+                <div class="dashboard-grid">
+
+
+                    <!-- TODAY'S ATTENDANCE -->
+                    <div class="panel attendance-panel">
+
+                        <div class="panel-header">
+
+                            <div>
+                                <p class="eyebrow">ATTENDANCE</p>
+                                <h3>Today's Sessions</h3>
+                            </div>
+
+                            <a href="/attendance" class="view-link">
+                                View all ?
+                            </a>
+
+                        </div>
+
+                        {% if stats.today_sessions %}
+    <div class="session-list">
+        {% for session in stats.today_sessions %}
+        <div class="session-item">
+            <div class="session-time">
+                <strong>{{ session[2] }} - {{ session[3] }}</strong>
+                <span>{{ session[4] }}</span>
+            </div>
+            <div class="session-info">
+                <strong>{{ session[1] }}</strong>
+                <span>{{ session[5] or "Room not assigned" }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <div class="empty-icon">AC</div>
+        <h4>No sessions today</h4>
+        <p>Attendance sessions will appear here when they are scheduled.</p>
+    </div>
+{% endif %}
+
+                    </div>
+
+
+                    <!-- RFID ACTIVITY -->
+                    <div class="panel activity-panel">
+
+                        <div class="panel-header">
+
+                            <div>
+                                <p class="eyebrow">LIVE SYSTEM</p>
+                                <h3>RFID Activity</h3>
+                            </div>
+
+                            <span class="live-badge">
+                                ? LIVE
+                            </span>
+
+                        </div>
+
+                        {% if stats.recent_activity %}
+    <div class="activity-list">
+        {% for activity in stats.recent_activity %}
+        <div class="activity-item">
+            <div class="activity-main">
+                <strong>{{ activity[0] }}</strong>
+                <span>Roll: {{ activity[1] }}</span>
+            </div>
+
+            <div class="activity-details">
+                <span>{{ activity[3] }}</span>
+                <span class="activity-status">{{ activity[4] }}</span>
+                <small>{{ activity[5] }}</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <div class="empty-icon">RF</div>
+        <h4>Waiting for RFID scan</h4>
+        <p>
+            Recent attendance scans will appear
+            here automatically.
+        </p>
+    </div>
+{% endif %}
+
+                    </div>
+
+                </div>
+
+
+                <!-- QUICK ACTIONS -->
+                <div class="quick-section">
+
+                    <div class="panel-header">
+
+                        <div>
+                            <p class="eyebrow">QUICK ACTIONS</p>
+                            <h3>Get started</h3>
+                        </div>
+
+                    </div>
+
+                    <div class="quick-actions">
+
+                        <a href="/" class="quick-card">
+                            <span>PE</span>
+                            <div>
+                                <strong>Add People</strong>
+                                <small>Register students or members</small>
+                            </div>
+                            <b>?</b>
+                        </a>
+
+                        <a href="#" class="quick-card">
+                            <span>??</span>
+                            <div>
+                                <strong>Add RFID Device</strong>
+                                <small>Connect an attendance scanner</small>
+                            </div>
+                            <b>?</b>
+                        </a>
+
+                        <a href="/create-session" class="quick-card">
+                            <span>SE</span>
+                            <div>
+                                <strong>Create Session</strong>
+                                <small>Start an attendance session</small>
+                            </div>
+                            <b>?</b>
+                        </a>
+
+                        <a href="/scan-page" class="quick-card">
+                            <span>RF</span>
+                            <div>
+                                <strong>Scan RFID</strong>
+                                <small>Mark attendance using RFID</small>
+                            </div>
+                            <b>ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢</b>
+                        </a>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>
+
+
+
+
+
+

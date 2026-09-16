@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Organization Setup</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 12px;
+            background: #222;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #444;
+        }
+
+        .back {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #555;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Organization Setup</h1>
+
+        <p class="subtitle">
+            Create your organization profile
+        </p>
+
+        <form action="/organization" method="POST">
+
+            <label for="name">
+                Organization Name
+            </label>
+
+            <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="Example: ABC College"
+                required
+            >
+
+
+            <label for="organization_type">
+                Organization Type
+            </label>
+
+            <select
+                id="organization_type"
+                name="organization_type"
+                required
+            >
+
+                <option value="">
+                    Select organization type
+                </option>
+
+                <option value="College">
+                    College
+                </option>
+
+                <option value="School">
+                    School
+                </option>
+
+                <option value="Office">
+                    Office
+                </option>
+
+                <option value="Coaching">
+                    Coaching
+                </option>
+
+                <option value="Training Institute">
+                    Training Institute
+                </option>
+
+                <option value="Skill / Vocational">
+                    Skill / Vocational
+                </option>
+
+                <option value="Other">
+                    Other
+                </option>
+
+            </select>
+
+
+            <label for="code">
+                Organization Code
+            </label>
+
+            <input
+                type="text"
+                id="code"
+                name="code"
+                placeholder="Example: ABC001"
+                required
+            >
+
+
+            <label for="address">
+                Address
+            </label>
+
+            <input
+                type="text"
+                id="address"
+                name="address"
+                placeholder="Organization address"
+            >
+
+
+            <label for="email">
+                Email
+            </label>
+
+            <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="example@email.com"
+            >
+
+
+            <label for="phone">
+                Phone
+            </label>
+
+            <input
+                type="text"
+                id="phone"
+                name="phone"
+                placeholder="Contact number"
+            >
+
+
+            <button type="submit">
+                CREATE ORGANIZATION
+            </button>
+
+        </form>
+
+        <a href="/" class="back">
+            ← Back to Dashboard
+        </a>
+
+    </div>
+
+</body>
+
+</html>
