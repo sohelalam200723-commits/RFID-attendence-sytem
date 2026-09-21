@@ -1,4 +1,4 @@
-import sqlite3
+﻿import sqlite3
 
 DATABASE = "attendance.db"
 
@@ -416,14 +416,9 @@ def add_organization(name, organization_type, code, address="", email="", phone=
     connection.close()
 
     return organization_id
-def add_student(name, roll_number, department, rfid_uid):
+def add_student(name, roll_number, department, rfid_uid, organization_id, class_group_id, batch_id):
     connection = get_connection()
     cursor = connection.cursor()
-
-    # Demo setup ke liye existing class group aur batch use kar rahe hain
-    organization_id = 1
-    class_group_id = 1
-    batch_id = 1
 
     cursor.execute("""
         INSERT INTO students
@@ -462,7 +457,7 @@ def add_organization(name, organization_type, code, address="", email="", phone=
     return organization_id
 
 
-# 👇 ISKE JUST NICHE PASTE KARNA HAI
+# ðŸ‘‡ ISKE JUST NICHE PASTE KARNA HAI
 
 def create_attendance_session(
     organization_id,
