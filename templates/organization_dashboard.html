@@ -51,7 +51,7 @@
                     <span class="nav-icon">SE</span>                    <span>Sessions</span>
                 </a>
 
-                <a href="#" class="menu-item">
+                <a href="/reports" class="menu-item">
                     <span class="nav-icon">RP</span>                    <span>Reports</span>
                 </a>
 
@@ -221,13 +221,13 @@
         <div class="activity-item">
             <div class="activity-main">
                 <strong>{{ activity[0] }}</strong>
-                <span>Roll: {{ activity[1] }}</span>
+                <span>RFID: {{ activity[1] }}</span>
             </div>
 
             <div class="activity-details">
-                <span>{{ activity[3] }}</span>
-                <span class="activity-status">{{ activity[4] }}</span>
-                <small>{{ activity[5] }}</small>
+                <span>{{ activity[2] }}</span>
+                <span class="activity-status">{{ activity[3] }}</span>
+                <small>{{ activity[5] or "Attendance" }} · {{ activity[4] or "Unknown time" }}</small>
             </div>
         </div>
         {% endfor %}

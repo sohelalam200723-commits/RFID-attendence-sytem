@@ -259,8 +259,12 @@ def organizations():
 @login_required
 def select_organization(organization_id):
 
-    if organization_id != session["organization_id"]:
+    logged_in_organization_id = session["organization_id"]
+
+    if organization_id != logged_in_organization_id:
         return "Access denied!", 403
+
+    organization_id = logged_in_organization_id
 
     connection = sqlite3.connect("attendance.db")
     cursor = connection.cursor()
@@ -332,6 +336,29 @@ def select_organization(organization_id):
 
     today_sessions = cursor.fetchall()
 
+    cursor.execute("""
+        SELECT
+            students.name,
+            attendance_records.rfid_uid,
+            subjects.name,
+            attendance_records.status,
+            attendance_records.marked_at,
+            attendance_sessions.session_type
+        FROM attendance_records
+        JOIN attendance_sessions
+            ON attendance_records.session_id = attendance_sessions.id
+        JOIN students
+            ON attendance_records.student_id = students.id
+            AND students.organization_id = attendance_sessions.organization_id
+        JOIN subjects
+            ON attendance_sessions.subject_id = subjects.id
+            AND subjects.organization_id = attendance_sessions.organization_id
+        WHERE attendance_sessions.organization_id = ?
+        ORDER BY attendance_records.marked_at DESC, attendance_records.id DESC
+        LIMIT 5
+    """, (organization_id,))
+    recent_activity = cursor.fetchall()
+
     connection.close()
 
     stats = {
@@ -339,7 +366,8 @@ def select_organization(organization_id):
         "present": present_count,
         "sessions": session_count,
         "devices": device_count,
-        "today_sessions": today_sessions
+        "today_sessions": today_sessions,
+        "recent_activity": recent_activity
     }
 
     return render_template(
@@ -485,7 +513,7 @@ def scan():
     # STEP 1: Find student using RFID
     # ---------------------------------
     cursor.execute("""
-        SELECT id, name
+        SELECT id, name, class_group_id, batch_id
         FROM students
         WHERE rfid_uid = ?
         AND organization_id = ?
@@ -618,6 +646,57 @@ def attendance():
     return render_template(
         "attendance.html",
         attendance=attendance_records
+    )
+
+
+@app.route("/reports")
+@login_required
+def reports():
+    organization_id = session["organization_id"]
+
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("""
+            SELECT
+                attendance_sessions.session_date,
+                students.name,
+                students.roll_number,
+                students.rfid_uid,
+                subjects.name,
+                attendance_sessions.session_type,
+                attendance_records.status,
+                attendance_records.marked_at
+            FROM attendance_records
+            JOIN attendance_sessions
+                ON attendance_records.session_id = attendance_sessions.id
+            JOIN students
+                ON attendance_records.student_id = students.id
+                AND students.organization_id = attendance_sessions.organization_id
+            JOIN subjects
+                ON attendance_sessions.subject_id = subjects.id
+                AND subjects.organization_id = attendance_sessions.organization_id
+            WHERE attendance_sessions.organization_id = ?
+            ORDER BY attendance_records.marked_at DESC, attendance_records.id DESC
+        """, (organization_id,))
+        records = cursor.fetchall()
+    finally:
+        connection.close()
+
+    total_records = len(records)
+    present_count = sum(1 for record in records if record[6] == "Present")
+    absent_count = sum(1 for record in records if record[6] == "Absent")
+
+    return render_template(
+        "reports.html",
+        records=records,
+        summary={
+            "total": total_records,
+            "present": present_count,
+            "absent": absent_count
+        },
+        organization_id=organization_id
     )
 
 
