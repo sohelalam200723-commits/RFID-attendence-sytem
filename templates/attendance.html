@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -120,6 +120,58 @@
             color: #777;
         }
     </style>
+<style>
+.finalize-section {
+    margin: 25px 0;
+}
+
+.finalize-section h2 {
+    margin-bottom: 8px;
+}
+
+.finalize-info {
+    margin-bottom: 20px;
+    color: #666;
+}
+
+.session-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 15px;
+    margin-bottom: 12px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+}
+
+.session-subject {
+    font-weight: bold;
+    font-size: 17px;
+}
+
+.session-info {
+    margin-top: 5px;
+    color: #666;
+}
+
+.finalize-button {
+    padding: 9px 15px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #1f4e79;
+    color: white;
+}
+
+.finalize-button:hover {
+    opacity: 0.9;
+}
+
+.no-sessions {
+    color: #777;
+}
+</style>
 </head>
 
 <body>
@@ -132,92 +184,132 @@
 
     <div class="table-container">
 
-        <table>
+        <div class="finalize-section">
+    <h2>Finalize Attendance</h2>
 
-            <tr>
-                <th>Student</th>
-                <th>Subject</th>
-                <th>Session</th>
-                <th>Date</th>
-                <th>Time</th>
-                <th>RFID UID</th>
-                <th>Marked At</th>
-            </tr>
+    <p class="finalize-info">
+        Finalizing a session will mark students who did not scan their RFID as Absent.
+    </p>
 
-            {% for record in attendance %}
+    {% if attendance_sessions %}
+        {% for session_item in attendance_sessions %}
 
-            <tr>
+        <div class="session-card">
 
-                <!-- Student Name + Present + Roll Number -->
-                <td>
+            <div class="session-details">
 
-                    <div class="student-name">
-                        {{ record[1] }}
-                    </div>
+                <div class="session-subject">
+                    {{ session_item[4] }}
+                </div>
 
-                    {% if record[9] == "Present" %}
-                        <span class="present-badge">
-                            ✓ PRESENT
-                        </span>
-                    {% else %}
-                        <span>
-                            {{ record[9] }}
-                        </span>
-                    {% endif %}
+                <div class="session-info">
+                    {{ session_item[1] }}
+                    |
+                    {{ session_item[2] }} - {{ session_item[3] }}
+                    |
+                    {{ session_item[5] }}
+                </div>
 
-                    <div class="roll-number">
-                        Roll No: {{ record[2] }}
-                    </div>
+            </div>
 
-                </td>
+            <form
+                method="POST"
+                action="/finalize-attendance/{{ session_item[0] }}"
+                onsubmit="return confirm('Finalize this attendance session? Students who did not scan will be marked Absent.');"
+            >
+                <button type="submit" class="finalize-button">
+                    Finalize Attendance
+                </button>
+            </form>
 
-                <!-- Subject -->
-                <td>
-                    <div class="subject">
-                        {{ record[7] }}
-                    </div>
-                </td>
+        </div>
 
-                <!-- Lecture / Practical -->
-                <td>
-                    <div class="session-type">
-                        {{ record[8] }}
-                    </div>
-                </td>
+        {% endfor %}
+    {% else %}
 
-                <!-- Date -->
-                <td class="secondary">
-                    {{ record[4] }}
-                </td>
+        <div class="no-sessions">
+            No attendance sessions found.
+        </div>
 
-                <!-- Time -->
-                <td class="secondary">
-                    {{ record[5] }} - {{ record[6] }}
-                </td>
+    {% endif %}
+</div>
+<table>
 
-                <!-- RFID UID -->
-                <td class="secondary">
-                    {{ record[3] }}
-                </td>
+    <tr>
+        <th>Student</th>
+        <th>Roll No</th>
+        <th>Subject</th>
+        <th>Session</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>RFID UID</th>
+        <th>Status</th>
+        <th>Marked At</th>
+    </tr>
 
-                <!-- Marked At -->
-                <td class="secondary">
-                    {{ record[10] }}
-                </td>
+    {% for record in attendance %}
 
-            </tr>
+    <tr>
 
+        <td>
+            <div class="student-name">
+                {{ record[2] }}
+            </div>
+        </td>
+
+        <td>
+            {{ record[3] }}
+        </td>
+
+        <td>
+            <div class="subject">
+                {{ record[8] }}
+            </div>
+        </td>
+
+        <td>
+            <div class="session-type">
+                {{ record[9] }}
+            </div>
+        </td>
+
+        <td class="secondary">
+            {{ record[5] }}
+        </td>
+
+        <td class="secondary">
+            {{ record[6] }} - {{ record[7] }}
+        </td>
+
+        <td class="secondary">
+            {% if record[10] == "Present" %}{{ record[4] }}{% else %}—{% endif %}
+        </td>
+
+        <td>
+            {% if record[10] == "Present" %}
+                <span class="present-badge">✓ PRESENT</span>
             {% else %}
+                <span>{{ record[10] }}</span>
+            {% endif %}
+        </td>
 
-            <tr>
-                <td colspan="7" class="empty">
-                    No attendance records found.
-                </td>
-            </tr>
+        <td class="secondary">
+            {{ record[11] }}
+        </td>
 
-            {% endfor %}
+    </tr>
 
-        </table>
+    {% else %}
+
+    <tr>
+        <td colspan="9" class="empty">
+            No attendance records found.
+        </td>
+    </tr>
+
+    {% endfor %}
+
+</table>
 
     </div>
 
@@ -228,3 +320,5 @@
 </body>
 
 </html>
+
+

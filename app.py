@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, session, redirect
+﻿from flask import Flask, render_template, request, session, redirect
 from functools import wraps
 from database import init_db, add_student, add_organization
 import sqlite3
@@ -601,11 +601,95 @@ def scan():
 
 
 # =========================
+# FINALIZE ATTENDANCE
+# =========================
+@app.route("/finalize-attendance/<int:session_id>", methods=["POST"])
+@login_required
+def finalize_attendance(session_id):
+
+    organization_id = session["organization_id"]
+
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT id, class_group_id, batch_id
+        FROM attendance_sessions
+        WHERE id = ?
+        AND organization_id = ?
+    """, (session_id, organization_id))
+
+    attendance_session = cursor.fetchone()
+
+    if attendance_session is None:
+        connection.close()
+        return "Attendance session not found!", 404
+
+    class_group_id = attendance_session[1]
+    batch_id = attendance_session[2]
+
+    cursor.execute("""
+        SELECT id
+        FROM students
+        WHERE organization_id = ?
+        AND class_group_id = ?
+        AND batch_id = ?
+        AND status = 'Active'
+    """, (organization_id, class_group_id, batch_id))
+
+    students = cursor.fetchall()
+
+    print('FINALIZE DEBUG - students:', students)
+
+    for student in students:
+
+        student_id = student[0]
+
+        cursor.execute("""
+            SELECT id
+            FROM attendance_records
+            WHERE session_id = ?
+            AND student_id = ?
+        """, (session_id, student_id))
+
+        existing_record = cursor.fetchone()
+
+        if existing_record:
+            continue
+
+        cursor.execute("""
+            INSERT INTO attendance_records
+            (
+                session_id,
+                student_id,
+                rfid_uid,
+                status,
+                marked_by,
+                remarks
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            session_id,
+            student_id,
+            None,
+            "Absent",
+            "SYSTEM",
+            "No RFID scan"
+        ))
+
+    connection.commit()
+    connection.close()
+
+    return "Attendance finalized successfully!"
+
+# =========================
 # VIEW ATTENDANCE
 # =========================
 @app.route("/attendance")
 @login_required
 def attendance():
+
+    organization_id = session["organization_id"]
 
     connection = sqlite3.connect("attendance.db")
     cursor = connection.cursor()
@@ -613,6 +697,7 @@ def attendance():
     cursor.execute("""
         SELECT
             attendance_records.id,
+            attendance_records.session_id,
             students.name,
             students.roll_number,
             students.rfid_uid,
@@ -624,28 +709,44 @@ def attendance():
             attendance_records.status,
             attendance_records.marked_at
         FROM attendance_records
-
         JOIN students
         ON attendance_records.student_id = students.id
-
         JOIN attendance_sessions
         ON attendance_records.session_id = attendance_sessions.id
-
         JOIN subjects
         ON attendance_sessions.subject_id = subjects.id
-
         WHERE attendance_sessions.organization_id = ?
-
         ORDER BY attendance_records.id DESC
-    """, (session["organization_id"],))
+    """, (organization_id,))
 
     attendance_records = cursor.fetchall()
+
+    cursor.execute("""
+        SELECT
+            attendance_sessions.id,
+            attendance_sessions.session_date,
+            attendance_sessions.start_time,
+            attendance_sessions.end_time,
+            subjects.name,
+            attendance_sessions.session_type,
+            attendance_sessions.class_group_id,
+            attendance_sessions.batch_id
+        FROM attendance_sessions
+        JOIN subjects
+        ON attendance_sessions.subject_id = subjects.id
+        WHERE attendance_sessions.organization_id = ?
+        ORDER BY attendance_sessions.session_date DESC,
+                 attendance_sessions.start_time DESC
+    """, (organization_id,))
+
+    attendance_sessions = cursor.fetchall()
 
     connection.close()
 
     return render_template(
         "attendance.html",
-        attendance=attendance_records
+        attendance=attendance_records,
+        attendance_sessions=attendance_sessions
     )
 
 
@@ -992,6 +1093,8 @@ def logout():
 # =========================
 if __name__ == '__main__':
     app.run(debug=True)
+
+
 
 
 
