@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -192,7 +192,7 @@
     </p>
 
     {% if attendance_sessions %}
-        {% for session_item in attendance_sessions %}
+        {% for session_item in attendance_sessions[:5] %}
 
         <div class="session-card">
 
@@ -287,7 +287,7 @@
 
         <td>
             {% if record[10] == "Present" %}
-                <span class="present-badge">✓ PRESENT</span>
+                <span class="present-badge">? PRESENT</span>
             {% else %}
                 <span>{{ record[10] }}</span>
             {% endif %}
@@ -320,5 +320,6 @@
 </body>
 
 </html>
+
 
 
