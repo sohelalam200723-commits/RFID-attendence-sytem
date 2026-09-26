@@ -1,6 +1,6 @@
-﻿from flask import Flask, render_template, request, session, redirect
+from flask import Flask, render_template, request, session, redirect
 from functools import wraps
-from database import init_db, add_student, add_organization
+from database import init_db, add_student, add_organization, seed_demo_data
 import sqlite3
 
 app = Flask(__name__)
@@ -18,6 +18,7 @@ def login_required(view_function):
 
 # Database initialize
 init_db()
+seed_demo_data()
 
 
 # =========================

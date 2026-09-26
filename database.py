@@ -529,3 +529,73 @@ def mark_session_attendance(session_id, student_id, rfid_uid):
 
     connection.commit()
     connection.close()
+
+def seed_demo_data():
+    from werkzeug.security import generate_password_hash
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    # Demo organization create karo agar missing hai
+    cursor.execute("""
+        SELECT id
+        FROM organizations
+        WHERE code = ?
+    """, ("DEMO001",))
+
+    organization = cursor.fetchone()
+
+    if organization is None:
+        cursor.execute("""
+            INSERT INTO organizations
+            (name, organization_type, code, address, email, phone)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            "Demo College",
+            "College",
+            "DEMO001",
+            "",
+            "",
+            ""
+        ))
+
+        organization_id = cursor.lastrowid
+    else:
+        organization_id = organization[0]
+
+    # Demo Admin create karo agar missing hai
+    cursor.execute("""
+        SELECT id
+        FROM users
+        WHERE lower(email) = lower(?)
+    """, ("admin@demo.com",))
+
+    user = cursor.fetchone()
+
+    if user is None:
+        password_hash = generate_password_hash("Admin@123")
+
+        cursor.execute("""
+            INSERT INTO users
+            (
+                organization_id,
+                teacher_id,
+                name,
+                email,
+                password_hash,
+                role,
+                status
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            organization_id,
+            None,
+            "Demo Admin",
+            "admin@demo.com",
+            password_hash,
+            "Admin",
+            "Active"
+        ))
+
+    connection.commit()
+    connection.close()
