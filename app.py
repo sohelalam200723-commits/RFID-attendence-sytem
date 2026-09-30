@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, session, redirect
+from flask import Flask, render_template, request, session, redirect, jsonify
 from functools import wraps
 from database import init_db, add_student, add_organization, seed_demo_data
 import sqlite3
@@ -602,6 +602,149 @@ def scan():
 
 
 # =========================
+# RFID API SCAN
+# =========================
+@app.route("/api/scan", methods=["POST"])
+def api_scan():
+
+    data = request.get_json(silent=True)
+
+    if not data:
+        return jsonify({
+            "success": False,
+            "message": "JSON data is required!"
+        }), 400
+
+    device_uid = data.get("device_uid")
+    rfid_uid = data.get("rfid_uid")
+    session_id = data.get("session_id")
+
+    if not device_uid or not rfid_uid or not session_id:
+        return jsonify({
+            "success": False,
+            "message": "Device UID, RFID UID and Session ID are required!"
+        }), 400
+
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT organization_id
+        FROM rfid_devices
+        WHERE device_uid = ?
+        AND status = ?
+    """, (device_uid, "Active"))
+
+    device = cursor.fetchone()
+
+    if device is None:
+        connection.close()
+        return jsonify({
+            "success": False,
+            "message": "RFID device is not registered or inactive!"
+        }), 403
+
+    organization_id = device[0]
+
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT id, name, class_group_id, batch_id
+        FROM students
+        WHERE rfid_uid = ?
+        AND organization_id = ?
+    """, (rfid_uid, organization_id))
+
+    student = cursor.fetchone()
+
+    if student is None:
+        connection.close()
+        return jsonify({
+            "success": False,
+            "message": "RFID not registered!"
+        }), 404
+
+    student_id = student[0]
+    student_name = student[1]
+    student_class_group_id = student[2]
+    student_batch_id = student[3]
+
+    cursor.execute("""
+        SELECT id, class_group_id, batch_id
+        FROM attendance_sessions
+        WHERE id = ?
+        AND organization_id = ?
+    """, (session_id, organization_id))
+
+    attendance_session = cursor.fetchone()
+
+    if attendance_session is None:
+        connection.close()
+        return jsonify({
+            "success": False,
+            "message": "Attendance session not found!"
+        }), 404
+
+    session_class_group_id = attendance_session[1]
+    session_batch_id = attendance_session[2]
+
+    if (
+        student_class_group_id != session_class_group_id
+        or student_batch_id != session_batch_id
+    ):
+        connection.close()
+        return jsonify({
+            "success": False,
+            "message": "Student is not assigned to this class or batch!"
+        }), 400
+
+    cursor.execute("""
+        SELECT id
+        FROM attendance_records
+        WHERE session_id = ?
+        AND student_id = ?
+    """, (session_id, student_id))
+
+    existing_record = cursor.fetchone()
+
+    if existing_record:
+        connection.close()
+        return jsonify({
+            "success": False,
+            "message": f"Attendance already marked for {student_name}!"
+        }), 409
+
+    cursor.execute("""
+        INSERT INTO attendance_records
+        (
+            session_id,
+            student_id,
+            rfid_uid,
+            status,
+            marked_by
+        )
+        VALUES (?, ?, ?, ?, ?)
+    """, (
+        session_id,
+        student_id,
+        rfid_uid,
+        "Present",
+        "ESP32-RFID"
+    ))
+
+    connection.commit()
+    connection.close()
+
+    return jsonify({
+        "success": True,
+        "message": f"Attendance marked for {student_name}!",
+        "student_name": student_name,
+        "rfid_uid": rfid_uid,
+        "session_id": session_id
+    }), 201
+
+# =========================
 # FINALIZE ATTENDANCE
 # =========================
 @app.route("/finalize-attendance/<int:session_id>", methods=["POST"])
@@ -1089,45 +1232,7 @@ def login():
 def logout():
     session.clear()
     return redirect("/login")
-# =========================
-# START FLASK SERVER
-# =========================
+
 if __name__ == '__main__':
-    app.run(debug=True)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    app.run(host="0.0.0.0", port=5000, debug=True)
 
