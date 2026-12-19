@@ -194,12 +194,20 @@
                         </svg>
                         <span>Copy Org Code: {{ organization[3] }}</span>
                     </button>
+                    <button type="button" class="ax-guide-top-btn" onclick="openAxGuide()" title="How to Use ATTENDX">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                        <span>How to Use</span>
+                    </button>
                     <a href="/create-session" class="primary-btn">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="12" y1="5" x2="12" y2="19"/>
                             <line x1="5" y1="12" x2="19" y2="12"/>
                         </svg>
-                        <span>+ New Session</span>
+                        <span>New Session</span>
                     </a>
                 </div>
             </header>
@@ -217,10 +225,10 @@
                     <div class="hero-meta-row">
                         <span class="status-chip live">
                             <span class="pulse-dot"></span>
-                            LIVE CONNECTED &bull; {{ devices_total }} SCANNER{% if devices_total != 1 %}S{% endif %}
+                            {% set hero_devices = stats.get('devices', 0) or 0 %}LIVE &bull; {{ hero_devices }} SCANNER{% if hero_devices != 1 %}S{% endif %}
                         </span>
-                        <span class="status-chip clock" id="heroClock">SYNCING...</span>
-                        <button type="button" class="code-chip" id="heroCopyBtn" data-code="{{ organization[3] }}">
+                        <span class="status-chip clock" id="heroClock" style="display:none !important;">SYNCING...</span>
+                        <button type="button" class="code-chip" id="heroCopyBtn" style="display:none !important;" data-code="{{ organization[3] }}">
                             <span>Org Code: {{ organization[3] }}</span>
                         </button>
                     </div>
@@ -238,7 +246,8 @@
 {% set recent_activity_list = raw_recent_activity if raw_recent_activity is iterable and raw_recent_activity is not string and raw_recent_activity is not mapping else [] %}
 {% set pct = ((present_total / people_total) * 100) | round(1) if people_total else 0 %}
 {% set circumference = 251.2 %}
-{% set dash_offset = circumference - (circumference * (pct / 100)) %}
+{% set dash_offset = circumference - (circumference * (pct / 100)) %}
+
                 <section class="kpi-row">
                     <div class="kpi-card blue">
                         <div class="kpi-icon">
@@ -324,12 +333,17 @@
                         {% if today_sessions_list %}
                             <div class="session-list">
                                 {% for s in today_sessions_list if s %}
+                                    {% set s_subj = s['subject'] if s is mapping else s[1] %}
+                                    {% set s_start = (s['start_time'] if s is mapping else s[2]) or '' %}
+                                    {% set s_end = (s['end_time'] if s is mapping else s[3]) or '' %}
+                                    {% set s_type = (s['session_type'] if s is mapping else s[4]) or '' %}
+                                    {% set s_room = (s['room'] if s is mapping else (s[5] if (s | length) > 5 else '')) or '' %}
                                     <div class="session-item">
                                         <div>
-                                            <div class="item-title">{{ s['subject'] if s is mapping else s[1] }}</div>
-                                            <div class="item-meta">{{ s['class_name'] if s is mapping else s[2] }} &bull; {{ s['start_time'] if s is mapping else s[3] }} &ndash; {{ s['end_time'] if s is mapping else s[4] }}</div>
+                                            <div class="item-title">{{ s_subj }}</div>
+                                            <div class="item-meta">{{ s_start }} &ndash; {{ s_end }}{% if s_type %} &bull; {{ s_type }}{% endif %}{% if s_room %} &bull; {{ s_room }}{% endif %}</div>
                                         </div>
-                                        <span class="badge-pill info">Scheduled</span>
+                                        <span class="badge-pill info ax-session-status" data-start="{{ s_start }}" data-end="{{ s_end }}">Scheduled</span>
                                     </div>
                                 {% endfor %}
                             </div>
@@ -365,12 +379,18 @@
                         {% if recent_activity_list %}
                             <div class="activity-list">
                                 {% for act in recent_activity_list if act %}
+                                    {% set a_name = act['student_name'] if act is mapping else act[0] %}
+                                    {% set a_uid = act['rfid_uid'] if act is mapping else act[1] %}
+                                    {% set a_subj = act['subject'] if act is mapping else act[2] %}
+                                    {% set a_status = (act['status'] if act is mapping else act[3]) or 'Marked' %}
+                                    {% set a_time = act['marked_at'] if act is mapping else act[4] %}
+                                    {% set a_type = act['session_type'] if act is mapping else act[5] %}
                                     <div class="activity-item">
                                         <div>
-                                            <div class="item-title">{{ act['student_name'] if act is mapping else act[0] }} &bull; {{ act['roll_number'] if act is mapping else act[1] }}</div>
-                                            <div class="item-meta">{{ act['subject'] if act is mapping else act[3] }} &bull; {{ act['marked_at'] if act is mapping else act[5] }}</div>
+                                            <div class="item-title">{{ a_name }} &bull; {{ a_uid }}</div>
+                                            <div class="item-meta">{{ a_subj }}{% if a_type %} &bull; {{ a_type }}{% endif %}{% if a_time %} &bull; {{ a_time }}{% endif %}</div>
                                         </div>
-                                        <span class="badge-pill ok">{{ act['session_type'] if act is mapping else act[6] }}</span>
+                                        <span class="badge-pill {% if a_status|lower == 'present' %}ok{% elif a_status|lower == 'absent' %}ax-status-absent{% else %}info{% endif %}">{{ a_status }}</span>
                                     </div>
                                 {% endfor %}
                             </div>
@@ -496,10 +516,402 @@
         });
     </script>
 
+
+
+
+
+<!-- AX_GUIDE_START -->
+<style>
+  .ax-guide-top-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(148, 163, 184, 0.10);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .ax-guide-top-btn:hover {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #38bdf8;
+  }
+  .ax-guide-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .ax-guide-overlay.open {
+    display: flex;
+  }
+  .ax-guide-modal {
+    font-family: inherit;
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 620px;
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .ax-guide-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid #1e293b;
+  }
+  .ax-guide-head h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: #f8fafc;
+  }
+  .ax-guide-sub {
+    margin: 4px 0 0;
+    font-size: 0.84rem;
+    color: #94a3b8;
+  }
+  .ax-guide-close {
+    background: transparent;
+    color: #94a3b8;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .ax-guide-close:hover {
+    color: #f8fafc;
+  }
+  .ax-guide-body {
+    padding: 14px 22px;
+    overflow-y: auto;
+    display: grid;
+    gap: 9px;
+  }
+  .ax-guide-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: #172033;
+    border: 1px solid #263449;
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+  .ax-guide-num {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    margin-top: 1px;
+  }
+  .ax-guide-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .ax-guide-row-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .ax-guide-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #f1f5f9;
+  }
+  .ax-guide-loc {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .ax-guide-desc {
+    margin: 0;
+    font-size: 0.83rem;
+    color: #cbd5e1;
+    line-height: 1.45;
+  }
+  .ax-guide-where {
+    margin: 4px 0 0;
+    font-size: 0.79rem;
+    color: #86efac;
+    line-height: 1.4;
+  }
+  .ax-guide-note {
+    margin-top: 4px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    font-size: 0.8rem;
+    color: #bae6fd;
+    line-height: 1.45;
+  }
+  .ax-guide-foot {
+    padding: 12px 22px 16px;
+    border-top: 1px solid #1e293b;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .ax-guide-ok {
+    background: #0284c7;
+    color: #ffffff;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ax-guide-ok:hover {
+    background: #0369a1;
+  }
+</style>
+
+<div id="axGuideOverlay" class="ax-guide-overlay" onclick="if (event.target === this) closeAxGuide()">
+  <div class="ax-guide-modal" role="dialog" aria-modal="true" aria-labelledby="axGuideTitle">
+    <div class="ax-guide-head">
+      <div>
+        <h3 id="axGuideTitle">How to Use ATTENDX</h3>
+        <p class="ax-guide-sub">Step-by-step guide for every button and where each update appears.</p>
+      </div>
+      <button type="button" class="ax-guide-close" aria-label="Close" onclick="closeAxGuide()">&times;</button>
+    </div>
+
+    <div class="ax-guide-body">
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">1</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">Classes</span>
+            <span class="ax-guide-loc">Sidebar</span>
+          </div>
+          <p class="ax-guide-desc">Add your classes or divisions first (for example, EXTC Div A).</p>
+          <p class="ax-guide-where"><strong>Shows up in:</strong> Dropdown lists inside People, Subjects, and Sessions.</p>
+        </div>
+      </div>
+
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">2</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">Subjects</span>
+            <span class="ax-guide-loc">Sidebar</span>
+          </div>
+          <p class="ax-guide-desc">Create subjects and link them to your classes.</p>
+          <p class="ax-guide-where"><strong>Shows up in:</strong> Session creation options and attendance Reports.</p>
+        </div>
+      </div>
+
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">3</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">Teachers</span>
+            <span class="ax-guide-loc">Sidebar</span>
+          </div>
+          <p class="ax-guide-desc">Add teachers/faculty who will take attendance sessions.</p>
+          <p class="ax-guide-where"><strong>Shows up in:</strong> Teacher dropdown when creating a new session.</p>
+        </div>
+      </div>
+
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">4</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">People</span>
+            <span class="ax-guide-loc">Sidebar</span>
+          </div>
+          <p class="ax-guide-desc">Register students or members with their class and RFID card UID.</p>
+          <p class="ax-guide-where"><strong>Shows up in:</strong> Total People card, Present Today ratio, and Attendance % ring on Overview.</p>
+        </div>
+      </div>
+
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">5</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">RFID Devices</span>
+            <span class="ax-guide-loc">Sidebar</span>
+          </div>
+          <p class="ax-guide-desc">Register your ESP32 scanner. Copy the generated <code>device_secret</code> once (it is not shown again) and save it in your ESP32 code.</p>
+          <p class="ax-guide-where"><strong>Shows up in:</strong> RFID Devices active count and the LIVE scanner badge on Overview.</p>
+        </div>
+      </div>
+
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">6</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">New Session / Sessions</span>
+            <span class="ax-guide-loc">Topbar &amp; Sidebar</span>
+          </div>
+          <p class="ax-guide-desc">Click <strong>New Session</strong> (or open <strong>Sessions</strong>) and pick class, subject, and teacher to start a lecture or lab.</p>
+          <p class="ax-guide-where"><strong>Shows up in:</strong> Sessions Today card and the Today&apos;s Sessions list on Overview.</p>
+        </div>
+      </div>
+
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">7</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">Scan RFID</span>
+            <span class="ax-guide-loc">Sidebar / ESP32 Tap</span>
+          </div>
+          <p class="ax-guide-desc">Tap a registered card on your ESP32 reader, or open <strong>Scan RFID</strong> to mark/test attendance manually from the dashboard.</p>
+          <p class="ax-guide-where"><strong>Shows up in:</strong> Present Today, Attendance % ring, and the live RFID Activity panel on Overview.</p>
+        </div>
+      </div>
+
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">8</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">Reports</span>
+            <span class="ax-guide-loc">Sidebar</span>
+          </div>
+          <p class="ax-guide-desc">Open <strong>Reports</strong> to review saved attendance records session by session and check who was marked present.</p>
+          <p class="ax-guide-where"><strong>Shows up in:</strong> Full attendance history table on the Reports page.</p>
+        </div>
+      </div>
+
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">9</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">Copy Org Code</span>
+            <span class="ax-guide-loc">Topbar</span>
+          </div>
+          <p class="ax-guide-desc">Click once to copy your workspace code to the clipboard for quick sharing or reference.</p>
+          <p class="ax-guide-where"><strong>Shows up in:</strong> Copied directly to your clipboard.</p>
+        </div>
+      </div>
+
+      <div class="ax-guide-item">
+        <span class="ax-guide-num">10</span>
+        <div class="ax-guide-content">
+          <div class="ax-guide-row-top">
+            <span class="ax-guide-title">Overview, Organizations &amp; Logout</span>
+            <span class="ax-guide-loc">Sidebar</span>
+          </div>
+          <p class="ax-guide-desc">Use <strong>Overview</strong> to return to the main summary, <strong>Organizations</strong> to switch workspaces, and <strong>Logout</strong> to sign out.</p>
+          <p class="ax-guide-where"><strong>Tip:</strong> The <em>Get started</em> cards at the bottom of Overview are direct shortcuts to People, RFID Devices, Sessions, and Scan RFID.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ax-guide-foot">
+      <button type="button" class="ax-guide-ok" onclick="closeAxGuide()">Got it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openAxGuide() {
+    document.getElementById("axGuideOverlay").classList.add("open");
+  }
+  function closeAxGuide() {
+    document.getElementById("axGuideOverlay").classList.remove("open");
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeAxGuide();
+  });
+</script>
+<!-- AX_GUIDE_END -->
+
+
+<!-- AX_STATUS_START -->
+<style>
+  .badge-pill.ax-status-done {
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+  }
+  .badge-pill.ax-status-absent {
+    background: rgba(248, 113, 113, 0.14);
+    color: #fca5a5;
+    border: 1px solid rgba(248, 113, 113, 0.30);
+  }
+</style>
+<script>
+  (function () {
+    function toMinutes(t) {
+      var m = /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i.exec((t || "").trim());
+      if (!m) return null;
+      var h = parseInt(m[1], 10);
+      var min = parseInt(m[2], 10);
+      if (m[3]) {
+        var ap = m[3].toUpperCase();
+        if (ap === "PM" && h < 12) h += 12;
+        if (ap === "AM" && h === 12) h = 0;
+      }
+      return h * 60 + min;
+    }
+    function updateSessionBadges() {
+      var now = new Date();
+      var cur = now.getHours() * 60 + now.getMinutes();
+      document.querySelectorAll(".ax-session-status").forEach(function (el) {
+        var start = toMinutes(el.dataset.start);
+        var end = toMinutes(el.dataset.end);
+        if (start === null || end === null || end < start) return;
+        el.classList.remove("info", "ok", "ax-status-done");
+        if (cur < start) {
+          el.textContent = "Scheduled";
+          el.classList.add("info");
+        } else if (cur <= end) {
+          el.textContent = "Active";
+          el.classList.add("ok");
+        } else {
+          el.textContent = "Completed";
+          el.classList.add("ax-status-done");
+        }
+      });
+    }
+    updateSessionBadges();
+    setInterval(updateSessionBadges, 30000);
+  })();
+</script>
+<!-- AX_STATUS_END -->
+
 </body>
 
-</html>
-
-
-
-
+</html>
+
+
+
+
+
+
+
+
+

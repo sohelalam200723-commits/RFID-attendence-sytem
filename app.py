@@ -1,5 +1,5 @@
 import os
-﻿from flask import Flask, render_template, request, session, redirect, jsonify
+from flask import Flask, render_template, request, session, redirect, jsonify
 from functools import wraps
 from database import init_db, add_student, add_organization, seed_demo_data
 import sqlite3
