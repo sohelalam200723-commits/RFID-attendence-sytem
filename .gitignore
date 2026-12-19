@@ -6,3 +6,4 @@ attendance.db
 .kilo/
 
 *_backup*.db
+static/images/*.pdf

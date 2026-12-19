@@ -1,325 +1,561 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Attendance Records</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f6f8;
-            margin: 0;
-            padding: 30px;
-            color: #333;
+    <title>Sessions &amp; Attendance - ATTENDX</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/attendx.css') }}">
+        <style>
+        .section-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
         }
 
-        h1 {
-            text-align: center;
-            margin-bottom: 5px;
+        .count-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
         }
 
-        .subtitle {
-            text-align: center;
-            color: #777;
-            margin-bottom: 30px;
+        /* FINALIZE SESSIONS LIST */
+        .session-cards {
+            display: grid;
+            gap: 12px;
         }
 
-        .table-container {
+        .session-row-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 18px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: #f8fafc;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .session-row-card:hover {
+            border-color: #bfdbfe;
+            background: #ffffff;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        }
+
+        .session-meta-wrap {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .session-icon-box {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            border-radius: 10px;
+            background: #f5f3ff;
+            color: #7c3aed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .session-icon-box svg {
+            width: 19px;
+            height: 19px;
+        }
+
+        .session-subject {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .session-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .type-tag {
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #e2e8f0;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .btn-finalize {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 16px;
+            border: 1px solid #bfdbfe;
+            border-radius: 9px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .btn-finalize:hover {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+
+        /* ATTENDANCE TABLE */
+        .table-wrap {
             width: 100%;
             overflow-x: auto;
-            background-color: white;
+            border: 1px solid #e2e8f0;
             border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
         }
 
-        table {
+        .data-table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 1000px;
+            min-width: 920px;
+            background: #ffffff;
         }
 
-        th {
-            background-color: #222;
-            color: white;
-            padding: 13px;
-            text-align: center;
-            font-size: 14px;
-        }
-
-        td {
-            padding: 14px;
-            border-bottom: 1px solid #eee;
-            text-align: center;
-            font-size: 13px;
-        }
-
-        tr:hover {
-            background-color: #f9f9f9;
-        }
-
-        /* Student name */
-        .student-name {
-            font-size: 19px;
-            font-weight: bold;
+        .data-table thead th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
             text-align: left;
-            margin-bottom: 6px;
+            padding: 13px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
         }
 
-        /* Present status directly below name */
-        .present-badge {
-            display: inline-block;
-            background-color: #dff5e3;
-            color: #16803a;
-            font-weight: bold;
-            padding: 5px 11px;
-            border-radius: 20px;
+        .data-table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13px;
+            color: #334155;
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f8fbff;
+        }
+
+        .student-cell {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .subject-cell {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .uid-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 12px;
-            margin-bottom: 6px;
-        }
-
-        /* Roll number */
-        .roll-number {
-            font-size: 12px;
-            color: #777;
-        }
-
-        .subject {
-            font-weight: bold;
-        }
-
-        .secondary {
-            color: #666;
-            font-size: 12px;
-        }
-
-        .session-type {
-            font-size: 12px;
-            color: #555;
-        }
-
-        .back-button {
-            display: block;
-            width: fit-content;
-            margin: 25px auto;
-            padding: 10px 22px;
-            background-color: #222;
-            color: white;
-            text-decoration: none;
+            padding: 3px 8px;
             border-radius: 6px;
+            background: #f1f5f9;
+            color: #334155;
         }
 
-        .back-button:hover {
-            background-color: #444;
+        .muted-cell {
+            color: #64748b;
+            font-size: 12px;
+            white-space: nowrap;
         }
 
-        .empty {
-            padding: 35px;
-            color: #777;
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        .status-present {
+            background: #ecfdf5;
+            color: #059669;
+            border: 1px solid #a7f3d0;
+        }
+
+        .status-absent {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .status-other {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+        }
+
+        @media (max-width: 700px) {
+            .session-row-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
         }
     </style>
-<style>
-.finalize-section {
-    margin: 25px 0;
-}
-
-.finalize-section h2 {
-    margin-bottom: 8px;
-}
-
-.finalize-info {
-    margin-bottom: 20px;
-    color: #666;
-}
-
-.session-card {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-    padding: 15px;
-    margin-bottom: 12px;
-    border: 1px solid #ddd;
-    border-radius: 10px;
-}
-
-.session-subject {
-    font-weight: bold;
-    font-size: 17px;
-}
-
-.session-info {
-    margin-top: 5px;
-    color: #666;
-}
-
-.finalize-button {
-    padding: 9px 15px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    background: #1f4e79;
-    color: white;
-}
-
-.finalize-button:hover {
-    opacity: 0.9;
-}
-
-.no-sessions {
-    color: #777;
-}
-</style>
 </head>
 
 <body>
 
-    <h1>Attendance Records</h1>
+    <div class="app-shell">
 
-    <p class="subtitle">
-        RFID Attendance Management System
-    </p>
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
 
-    <div class="table-container">
-
-        <div class="finalize-section">
-    <h2>Finalize Attendance</h2>
-
-    <p class="finalize-info">
-        Finalizing a session will mark students who did not scan their RFID as Absent.
-    </p>
-
-    {% if attendance_sessions %}
-        {% for session_item in attendance_sessions[:5] %}
-
-        <div class="session-card">
-
-            <div class="session-details">
-
-                <div class="session-subject">
-                    {{ session_item[4] }}
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12a10 10 0 0 1 10-10"/>
+                        <path d="M6 12a6 6 0 0 1 6-6"/>
+                        <path d="M10 12a2 2 0 0 1 2-2"/>
+                        <circle cx="12" cy="12" r="1"/>
+                        <path d="M22 12a10 10 0 0 1-10 10"/>
+                        <path d="M18 12a6 6 0 0 1-6 6"/>
+                    </svg>
                 </div>
 
-                <div class="session-info">
-                    {{ session_item[1] }}
-                    |
-                    {{ session_item[2] }} - {{ session_item[3] }}
-                    |
-                    {{ session_item[5] }}
+                <div>
+                    <div class="brand-name">ATTENDX</div>
+                    <div class="brand-subtitle">Smart Attendance</div>
+                </div>
+            </div>
+
+            <div class="menu-title">WORKSPACE</div>
+
+            <nav class="sidebar-menu">
+
+                <a href="/organization/{{ session.get('organization_id') }}" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="14" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                        </svg>
+                    </span>
+                    <span>Overview</span>
+                </a>
+
+                <a href="/register" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </span>
+                    <span>People</span>
+                </a>
+
+                <a href="/classes" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                        </svg>
+                    </span>
+                    <span>Classes</span>
+                </a>
+
+                <a href="/subjects" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                        </svg>
+                    </span>
+                    <span>Subjects</span>
+                </a>
+
+                <a href="/teachers" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </span>
+                    <span>Teachers</span>
+                </a>
+
+                <a href="/rfid-devices" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="4" width="16" height="16" rx="2"/>
+                            <rect x="9" y="9" width="6" height="6"/>
+                            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+                        </svg>
+                    </span>
+                    <span>RFID Devices</span>
+                </a>
+
+                <a href="/attendance" class="menu-item active">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                    </span>
+                    <span>Sessions</span>
+                </a>
+
+                <a href="/scan-page" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                            <line x1="7" y1="12" x2="17" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Scan RFID</span>
+                </a>
+
+                <a href="/reports" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="20" x2="18" y2="10"/>
+                            <line x1="12" y1="20" x2="12" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="14"/>
+                        </svg>
+                    </span>
+                    <span>Reports</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <a href="/organizations" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21h18"/>
+                            <path d="M5 21V7l8-4v18"/>
+                            <path d="M19 21V11l-6-4"/>
+                            <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+                        </svg>
+                    </span>
+                    <span>Organizations</span>
+                </a>
+
+                <a href="/logout" class="menu-item logout-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Logout</span>
+                </a>
+
+            </div>
+
+        </aside>
+
+        <!-- MAIN AREA -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <div class="page-label">ATTENDANCE MANAGEMENT</div>
+                    <h1>Sessions &amp; Records</h1>
                 </div>
 
-            </div>
+                <div class="topbar-right">
+                    <a href="/create-session" class="primary-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        <span>New Session</span>
+                    </a>
+                    <a href="/organization/{{ session.get('organization_id') }}" class="btn-secondary">&larr; Dashboard</a>
+                </div>
+            </header>
 
-            <form
-                method="POST"
-                action="/finalize-attendance/{{ session_item[0] }}"
-                onsubmit="return confirm('Finalize this attendance session? Students who did not scan will be marked Absent.');"
-            >
-                <button type="submit" class="finalize-button">
-                    Finalize Attendance
-                </button>
-            </form>
+            <section class="dashboard-content">
+                <div class="section-stack">
 
-        </div>
+                    <!-- FINALIZE SESSIONS CARD -->
+                    <section class="form-card">
+                        <div class="card-header" style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px;">
+                            <div>
+                                <p class="eyebrow">SESSION CONTROLS</p>
+                                <h2>Finalize Attendance</h2>
+                                <p>Finalizing a session marks all remaining students who did not scan their RFID card as Absent.</p>
+                            </div>
+                            <span class="count-pill">{{ attendance_sessions | length }} Session{% if attendance_sessions | length != 1 %}s{% endif %}</span>
+                        </div>
 
-        {% endfor %}
-    {% else %}
+                        {% if attendance_sessions %}
+                            <div class="session-cards">
+                                {% for session_item in attendance_sessions[:5] %}
+                                    <div class="session-row-card">
+                                        <div class="session-meta-wrap">
+                                            <div class="session-icon-box">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <rect x="3" y="4" width="18" height="18" rx="2"/>
+                                                    <line x1="16" y1="2" x2="16" y2="6"/>
+                                                    <line x1="8" y1="2" x2="8" y2="6"/>
+                                                    <line x1="3" y1="10" x2="21" y2="10"/>
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <div class="session-subject">{{ session_item[4] }}</div>
+                                                <div class="session-meta">
+                                                    <span>{{ session_item[1] }}</span>
+                                                    <span>&middot;</span>
+                                                    <span>{{ session_item[2] }} - {{ session_item[3] }}</span>
+                                                    <span class="type-tag">{{ session_item[5] }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
 
-        <div class="no-sessions">
-            No attendance sessions found.
-        </div>
+                                        <form method="POST"
+                                              action="/finalize-attendance/{{ session_item[0] }}"
+                                              onsubmit="return confirm('Finalize this attendance session? Students who did not scan will be marked Absent.');">
+                                            <button type="submit" class="btn-finalize">Finalize Attendance</button>
+                                        </form>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state" style="min-height: 150px;">
+                                <div class="empty-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="4" width="18" height="18" rx="2"/>
+                                        <line x1="16" y1="2" x2="16" y2="6"/>
+                                        <line x1="8" y1="2" x2="8" y2="6"/>
+                                        <line x1="3" y1="10" x2="21" y2="10"/>
+                                    </svg>
+                                </div>
+                                <h4>No attendance sessions yet</h4>
+                                <p>Click <strong>+ New Session</strong> above to schedule your first class or lab session.</p>
+                            </div>
+                        {% endif %}
+                    </section>
 
-    {% endif %}
-</div>
-<table>
+                    <!-- ATTENDANCE RECORDS TABLE -->
+                    <section class="form-card">
+                        <div class="card-header" style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px;">
+                            <div>
+                                <p class="eyebrow">HISTORY LOG</p>
+                                <h2>Attendance Records</h2>
+                                <p>Complete record of student RFID scans and finalized statuses.</p>
+                            </div>
+                            <span class="count-pill">{{ attendance | length }} Record{% if attendance | length != 1 %}s{% endif %}</span>
+                        </div>
 
-    <tr>
-        <th>Student</th>
-        <th>Roll No</th>
-        <th>Subject</th>
-        <th>Session</th>
-        <th>Date</th>
-        <th>Time</th>
-        <th>RFID UID</th>
-        <th>Status</th>
-        <th>Marked At</th>
-    </tr>
+                        {% if attendance %}
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Student</th>
+                                            <th>Roll No</th>
+                                            <th>Subject</th>
+                                            <th>Session</th>
+                                            <th>Date</th>
+                                            <th>Time</th>
+                                            <th>RFID UID</th>
+                                            <th>Status</th>
+                                            <th>Marked At</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for record in attendance %}
+                                            <tr>
+                                                <td class="student-cell">{{ record[2] }}</td>
+                                                <td>{{ record[3] }}</td>
+                                                <td class="subject-cell">{{ record[8] }}</td>
+                                                <td><span class="type-tag">{{ record[9] }}</span></td>
+                                                <td class="muted-cell">{{ record[5] }}</td>
+                                                <td class="muted-cell">{{ record[6] }} - {{ record[7] }}</td>
+                                                <td>
+                                                    {% if record[10] == "Present" %}
+                                                        <span class="uid-code">{{ record[4] }}</span>
+                                                    {% else %}
+                                                        <span class="muted-cell">&mdash;</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if record[10] == "Present" %}
+                                                        <span class="status-badge status-present">&#10003; Present</span>
+                                                    {% elif record[10] == "Absent" %}
+                                                        <span class="status-badge status-absent">&#10005; Absent</span>
+                                                    {% else %}
+                                                        <span class="status-badge status-other">{{ record[10] }}</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="muted-cell">{{ record[11] }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="empty-state" style="min-height: 170px;">
+                                <div class="empty-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                        <polyline points="14 2 14 8 20 8"/>
+                                        <line x1="16" y1="13" x2="8" y2="13"/>
+                                        <line x1="16" y1="17" x2="8" y2="17"/>
+                                    </svg>
+                                </div>
+                                <h4>No attendance records found</h4>
+                                <p>Records will appear here once students scan their RFID cards or you finalize a session.</p>
+                            </div>
+                        {% endif %}
+                    </section>
 
-    {% for record in attendance %}
+                </div>
+            </section>
 
-    <tr>
-
-        <td>
-            <div class="student-name">
-                {{ record[2] }}
-            </div>
-        </td>
-
-        <td>
-            {{ record[3] }}
-        </td>
-
-        <td>
-            <div class="subject">
-                {{ record[8] }}
-            </div>
-        </td>
-
-        <td>
-            <div class="session-type">
-                {{ record[9] }}
-            </div>
-        </td>
-
-        <td class="secondary">
-            {{ record[5] }}
-        </td>
-
-        <td class="secondary">
-            {{ record[6] }} - {{ record[7] }}
-        </td>
-
-        <td class="secondary">
-            {% if record[10] == "Present" %}{{ record[4] }}{% else %}—{% endif %}
-        </td>
-
-        <td>
-            {% if record[10] == "Present" %}
-                <span class="present-badge">? PRESENT</span>
-            {% else %}
-                <span>{{ record[10] }}</span>
-            {% endif %}
-        </td>
-
-        <td class="secondary">
-            {{ record[11] }}
-        </td>
-
-    </tr>
-
-    {% else %}
-
-    <tr>
-        <td colspan="9" class="empty">
-            No attendance records found.
-        </td>
-    </tr>
-
-    {% endfor %}
-
-</table>
+        </main>
 
     </div>
-
-    <a href="/" class="back-button">
-        Back to Dashboard
-    </a>
 
 </body>
 
 </html>
-
 
 

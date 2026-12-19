@@ -4,9 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>{{ organization[1] }} - Dashboard</title>
-
+    <title>{{ organization[1] }} - ATTENDX</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 </head>
 
@@ -18,7 +16,16 @@
         <aside class="sidebar">
 
             <div class="brand">
-                <div class="brand-icon">?</div>
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12a10 10 0 0 1 10-10"/>
+                        <path d="M6 12a6 6 0 0 1 6-6"/>
+                        <path d="M10 12a2 2 0 0 1 2-2"/>
+                        <circle cx="12" cy="12" r="1"/>
+                        <path d="M22 12a10 10 0 0 1-10 10"/>
+                        <path d="M18 12a6 6 0 0 1-6 6"/>
+                    </svg>
+                </div>
 
                 <div>
                     <div class="brand-name">ATTENDX</div>
@@ -30,276 +37,430 @@
 
             <nav class="sidebar-menu">
 
-                <a href="#" class="menu-item active">
-                    <span>?</span>
+                <a href="/organization/{{ organization[0] }}" class="menu-item active">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="14" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                        </svg>
+                    </span>
                     <span>Overview</span>
                 </a>
 
-                <a href="#" class="menu-item">
-                    <span class="nav-icon">PE</span>                    <span>People</span>
+                <a href="/register" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </span>
+                    <span>People</span>
                 </a>
 
                 <a href="/classes" class="menu-item">
-                    <span class="nav-icon">CL</span>                    <span>Classes</span>
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                        </svg>
+                    </span>
+                    <span>Classes</span>
                 </a>
 
-                <a href="#" class="menu-item">
-                    <span class="nav-icon">RF</span>                    <span>RFID Devices</span>
+                <a href="/subjects" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                        </svg>
+                    </span>
+                    <span>Subjects</span>
                 </a>
 
-                <a href="#" class="menu-item">
-                    <span class="nav-icon">SE</span>                    <span>Sessions</span>
+                <a href="/teachers" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </span>
+                    <span>Teachers</span>
+                </a>
+
+                <a href="/rfid-devices" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="4" width="16" height="16" rx="2"/>
+                            <rect x="9" y="9" width="6" height="6"/>
+                            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+                        </svg>
+                    </span>
+                    <span>RFID Devices</span>
+                </a>
+
+                <a href="/attendance" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                    </span>
+                    <span>Sessions</span>
+                </a>
+
+                <a href="/scan-page" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                            <line x1="7" y1="12" x2="17" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Scan RFID</span>
                 </a>
 
                 <a href="/reports" class="menu-item">
-                    <span class="nav-icon">RP</span>                    <span>Reports</span>
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="20" x2="18" y2="10"/>
+                            <line x1="12" y1="20" x2="12" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="14"/>
+                        </svg>
+                    </span>
+                    <span>Reports</span>
                 </a>
 
             </nav>
 
             <div class="sidebar-bottom">
 
-                <a href="#" class="menu-item">
-                    <span class="nav-icon">ST</span>                    <span>Settings</span>
+                <a href="/organizations" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21h18"/>
+                            <path d="M5 21V7l8-4v18"/>
+                            <path d="M19 21V11l-6-4"/>
+                            <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+                        </svg>
+                    </span>
+                    <span>Organizations</span>
                 </a>
 
-                <a href="/organizations" class="menu-item back-item">
-                    <span class="nav-icon">OR</span>                    <span>Organizations</span>
+                <a href="/logout" class="menu-item logout-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Logout</span>
                 </a>
 
             </div>
 
-        <a href="/logout" class="menu-item"><span class="nav-icon">LO</span><span>Logout</span></a>`r`n            </aside>
-
+        </aside>
 
         <!-- MAIN AREA -->
         <main class="main-content">
 
-            <!-- TOP BAR -->
+            <!-- TOPBAR -->
             <header class="topbar">
-
                 <div>
                     <div class="page-label">ORGANIZATION WORKSPACE</div>
-
-                    <h1>{{ organization[1] }}</h1>
-                </div>
-
-                <div class="organization-status">
-
-                    <span class="status-dot"></span>
-
-                    <div>
-                        <div class="status-text">Active</div>
-                        <div class="organization-type">
-                            {{ organization[2] }}
-                        </div>
+                    <div class="topbar-title-row">
+                        <h1>{{ organization[1] }}</h1>
+                        <span class="org-pill">
+                            <span class="org-pill-dot"></span>
+                            Active &bull; {{ organization[2] }}
+                        </span>
                     </div>
-
                 </div>
 
+                <div class="topbar-right">
+                    <span class="clock-readout" id="topbarClock"></span>
+                    <button type="button" class="ghost-btn" id="copyOrgCodeBtn" data-code="{{ organization[3] }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        <span>Copy Org Code: {{ organization[3] }}</span>
+                    </button>
+                    <a href="/create-session" class="primary-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        <span>+ New Session</span>
+                    </a>
+                </div>
             </header>
 
-
-            <!-- DASHBOARD CONTENT -->
             <section class="dashboard-content">
 
-                <div class="welcome-section">
-
+                <!-- HERO CONTROL CENTER -->
+                <section class="hero-banner">
                     <div>
-                        <p class="eyebrow">CONTROL CENTER</p>
-
-                        <h2>Good evening ??</h2>
-
-                        <p class="welcome-text">
-                            Manage attendance, people, sessions and RFID devices
-                            from one workspace.
-                        </p>
+                        <div class="hero-eyebrow">CONTROL CENTER &bull; LIVE SYSTEM</div>
+                        <h2 class="hero-title">Welcome to {{ organization[1] }}</h2>
+                        <p class="hero-subtitle">Central attendance monitoring &amp; RFID hardware hub</p>
                     </div>
 
-                    <div class="org-code">
-                        <span>ORG CODE</span>
-                        <strong>{{ organization[3] }}</strong>
+                    <div class="hero-meta-row">
+                        <span class="status-chip live">
+                            <span class="pulse-dot"></span>
+                            LIVE CONNECTED &bull; {{ devices_total }} SCANNER{% if devices_total != 1 %}S{% endif %}
+                        </span>
+                        <span class="status-chip clock" id="heroClock">SYNCING...</span>
+                        <button type="button" class="code-chip" id="heroCopyBtn" data-code="{{ organization[3] }}">
+                            <span>Org Code: {{ organization[3] }}</span>
+                        </button>
                     </div>
+                </section>
 
-                </div>
-
-
-                <!-- STAT CARDS -->
-                <div class="stats-grid">
-
-                    <div class="stat-card">
-                        <div class="stat-icon">PE</div>                        <div>                            <p>People</p>                            <h3>{{ stats.people }}</h3>
+                <!-- KPI ROW + DONUT -->
+                {% set people_total = stats.get('people', 0) or 0 %}
+{% set present_total = stats.get('present', 0) or 0 %}
+{% set sessions_total = stats.get('sessions', 0) or 0 %}
+{% set devices_total = stats.get('devices', 0) or 0 %}
+{% set raw_today_sessions = stats.get('today_sessions', []) %}
+{% set today_sessions_list = raw_today_sessions if raw_today_sessions is iterable and raw_today_sessions is not string and raw_today_sessions is not mapping else [] %}
+{% set today_sessions_count = raw_today_sessions | length if raw_today_sessions is iterable and raw_today_sessions is not string and raw_today_sessions is not mapping else (raw_today_sessions or 0) %}
+{% set raw_recent_activity = stats.get('recent_activity', []) %}
+{% set recent_activity_list = raw_recent_activity if raw_recent_activity is iterable and raw_recent_activity is not string and raw_recent_activity is not mapping else [] %}
+{% set pct = ((present_total / people_total) * 100) | round(1) if people_total else 0 %}
+{% set circumference = 251.2 %}
+{% set dash_offset = circumference - (circumference * (pct / 100)) %}
+                <section class="kpi-row">
+                    <div class="kpi-card blue">
+                        <div class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                            </svg>
                         </div>
+                        <div class="kpi-label">Total People</div>
+                        <div class="kpi-value">{{ people_total }}</div>
+                        <div class="kpi-sub">Enrolled in workspace</div>
                     </div>
 
-
-                    <div class="stat-card">
-                        <div class="stat-icon">OK</div>                        <div>                            <p>Present Today</p>                            <h3>{{ stats.present }}</h3>
+                    <div class="kpi-card emerald">
+                        <div class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
                         </div>
+                        <div class="kpi-label">Present Today</div>
+                        <div class="kpi-value">{{ present_total }} / {{ people_total }}</div>
+                        <div class="kpi-sub">{{ pct }}% attendance rate</div>
                     </div>
 
-
-                    <div class="stat-card">
-                        <div class="stat-icon">SE</div>                        <div>                            <p>Sessions</p>                            <h3>{{ stats.sessions }}</h3>
+                    <div class="kpi-card purple">
+                        <div class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                                <line x1="16" y1="2" x2="16" y2="6"/>
+                                <line x1="8" y1="2" x2="8" y2="6"/>
+                                <line x1="3" y1="10" x2="21" y2="10"/>
+                            </svg>
                         </div>
+                        <div class="kpi-label">Sessions Today</div>
+                        <div class="kpi-value">{% set ts = stats.get('today_sessions') if stats.get('today_sessions') is not none else stats.get('sessions_today') %}{{ ts | length if ts is iterable and ts is not string else (ts or 0) }}</div>
+                        <div class="kpi-sub">Scheduled today</div>
                     </div>
 
-
-                    <div class="stat-card">
-                        <div class="stat-icon">RF</div>                        <div>                            <p>RFID Devices</p>                            <h3>{{ stats.devices }}</h3>
+                    <div class="kpi-card amber">
+                        <div class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4" y="4" width="16" height="16" rx="2"/>
+                                <rect x="9" y="9" width="6" height="6"/>
+                            </svg>
                         </div>
+                        <div class="kpi-label">RFID Devices</div>
+                        <div class="kpi-value">{{ devices_total }} Active</div>
+                        <div class="kpi-sub">Hardware endpoints</div>
                     </div>
 
-                </div>
-
-
-                <!-- LOWER GRID -->
-                <div class="dashboard-grid">
-
-
-                    <!-- TODAY'S ATTENDANCE -->
-                    <div class="panel attendance-panel">
-
-                        <div class="panel-header">
-
-                            <div>
-                                <p class="eyebrow">ATTENDANCE</p>
-                                <h3>Today's Sessions</h3>
+                    <div class="donut-card">
+                        <div class="donut-wrap">
+                            <svg viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="9"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="9"
+                                        stroke-linecap="round"
+                                        stroke-dasharray="{{ circumference }}"
+                                        stroke-dashoffset="{{ dash_offset }}"/>
+                            </svg>
+                            <div class="donut-center">
+                                <div class="donut-pct">{{ pct }}%</div>
+                                <div class="donut-tag">PRESENT</div>
                             </div>
+                        </div>
+                        <div class="donut-caption">{{ present_total }} Present &bull; {{ (people_total - present_total) if people_total > present_total else 0 }} Remaining</div>
+                    </div>
+                </section>
 
-                            <a href="/attendance" class="view-link">
-                                View all ?
-                            </a>
+                <!-- SPLIT PANELS -->
+                <section class="split-panels">
 
+                    <!-- TODAY'S SESSIONS -->
+                    <div class="panel-card">
+                        <div class="panel-head">
+                            <div>
+                                <div class="panel-eyebrow">ATTENDANCE</div>
+                                <h3 class="panel-title">Today's Sessions</h3>
+                            </div>
+                            <a href="/attendance" class="panel-link">View all &rarr;</a>
                         </div>
 
-                        {% if stats.today_sessions %}
-    <div class="session-list">
-        {% for session in stats.today_sessions %}
-        <div class="session-item">
-            <div class="session-time">
-                <strong>{{ session[2] }} - {{ session[3] }}</strong>
-                <span>{{ session[4] }}</span>
-            </div>
-            <div class="session-info">
-                <strong>{{ session[1] }}</strong>
-                <span>{{ session[5] or "Room not assigned" }}</span>
-            </div>
-        </div>
-        {% endfor %}
-    </div>
-{% else %}
-    <div class="empty-state">
-        <div class="empty-icon">AC</div>
-        <h4>No sessions today</h4>
-        <p>Attendance sessions will appear here when they are scheduled.</p>
-    </div>
-{% endif %}
-
+                        {% if today_sessions_list %}
+                            <div class="session-list">
+                                {% for s in today_sessions_list if s %}
+                                    <div class="session-item">
+                                        <div>
+                                            <div class="item-title">{{ s['subject'] if s is mapping else s[1] }}</div>
+                                            <div class="item-meta">{{ s['class_name'] if s is mapping else s[2] }} &bull; {{ s['start_time'] if s is mapping else s[3] }} &ndash; {{ s['end_time'] if s is mapping else s[4] }}</div>
+                                        </div>
+                                        <span class="badge-pill info">Scheduled</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state">
+                                <div class="empty-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="4" width="18" height="18" rx="2"/>
+                                        <line x1="16" y1="2" x2="16" y2="6"/>
+                                        <line x1="8" y1="2" x2="8" y2="6"/>
+                                        <line x1="3" y1="10" x2="21" y2="10"/>
+                                    </svg>
+                                </div>
+                                <h4>No sessions today</h4>
+                                <p>Attendance sessions will appear here when they are scheduled.</p>
+                            </div>
+                        {% endif %}
                     </div>
 
-
-                    <!-- RFID ACTIVITY -->
-                    <div class="panel activity-panel">
-
-                        <div class="panel-header">
-
+                    <!-- LIVE RFID ACTIVITY -->
+                    <div class="panel-card">
+                        <div class="panel-head">
                             <div>
-                                <p class="eyebrow">LIVE SYSTEM</p>
-                                <h3>RFID Activity</h3>
+                                <div class="panel-eyebrow">LIVE SYSTEM</div>
+                                <h3 class="panel-title">RFID Activity</h3>
                             </div>
-
                             <span class="live-badge">
-                                ? LIVE
+                                <span class="pulse-dot"></span>
+                                LIVE
                             </span>
-
                         </div>
 
-                        {% if stats.recent_activity %}
-    <div class="activity-list">
-        {% for activity in stats.recent_activity %}
-        <div class="activity-item">
-            <div class="activity-main">
-                <strong>{{ activity[0] }}</strong>
-                <span>RFID: {{ activity[1] }}</span>
-            </div>
-
-            <div class="activity-details">
-                <span>{{ activity[2] }}</span>
-                <span class="activity-status">{{ activity[3] }}</span>
-                <small>{{ activity[5] or "Attendance" }} · {{ activity[4] or "Unknown time" }}</small>
-            </div>
-        </div>
-        {% endfor %}
-    </div>
-{% else %}
-    <div class="empty-state">
-        <div class="empty-icon">RF</div>
-        <h4>Waiting for RFID scan</h4>
-        <p>
-            Recent attendance scans will appear
-            here automatically.
-        </p>
-    </div>
-{% endif %}
-
+                        {% if recent_activity_list %}
+                            <div class="activity-list">
+                                {% for act in recent_activity_list if act %}
+                                    <div class="activity-item">
+                                        <div>
+                                            <div class="item-title">{{ act['student_name'] if act is mapping else act[0] }} &bull; {{ act['roll_number'] if act is mapping else act[1] }}</div>
+                                            <div class="item-meta">{{ act['subject'] if act is mapping else act[3] }} &bull; {{ act['marked_at'] if act is mapping else act[5] }}</div>
+                                        </div>
+                                        <span class="badge-pill ok">{{ act['session_type'] if act is mapping else act[6] }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="radar-idle">
+                                <div class="radar-ring">
+                                    <div class="radar-core"></div>
+                                </div>
+                                <h4>Waiting for RFID scan...</h4>
+                                <p>Recent attendance scans will appear here automatically.</p>
+                            </div>
+                        {% endif %}
                     </div>
 
-                </div>
-
+                </section>
 
                 <!-- QUICK ACTIONS -->
-                <div class="quick-section">
+                <section class="quick-section">
+                    <div class="panel-eyebrow">QUICK ACTIONS</div>
+                    <h3 class="panel-title">Get started</h3>
 
-                    <div class="panel-header">
-
-                        <div>
-                            <p class="eyebrow">QUICK ACTIONS</p>
-                            <h3>Get started</h3>
-                        </div>
-
-                    </div>
-
-                    <div class="quick-actions">
-
-                        <a href="/" class="quick-card">
-                            <span>PE</span>
-                            <div>
-                                <strong>Add People</strong>
-                                <small>Register students or members</small>
+                    <div class="quick-grid">
+                        <a href="/register" class="quick-card">
+                            <div class="quick-left">
+                                <div class="quick-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                        <circle cx="9" cy="7" r="4"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="quick-title">Add People</div>
+                                    <div class="quick-sub">Register students or members</div>
+                                </div>
                             </div>
-                            <b>→</b>
+                            <span class="quick-arrow">&rarr;</span>
                         </a>
 
                         <a href="/rfid-devices" class="quick-card">
-                            <span>RF</span>
-                            <div>
-                                <strong>Add RFID Device</strong>
-                                <small>Connect an attendance scanner</small>
+                            <div class="quick-left">
+                                <div class="quick-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="4" y="4" width="16" height="16" rx="2"/>
+                                        <rect x="9" y="9" width="6" height="6"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="quick-title">Add RFID Device</div>
+                                    <div class="quick-sub">Connect an attendance scanner</div>
+                                </div>
                             </div>
-                            <b>→</b>
+                            <span class="quick-arrow">&rarr;</span>
                         </a>
 
                         <a href="/create-session" class="quick-card">
-                            <span>SE</span>
-                            <div>
-                                <strong>Create Session</strong>
-                                <small>Start an attendance session</small>
+                            <div class="quick-left">
+                                <div class="quick-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="4" width="18" height="18" rx="2"/>
+                                        <line x1="16" y1="2" x2="16" y2="6"/>
+                                        <line x1="8" y1="2" x2="8" y2="6"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="quick-title">Create Session</div>
+                                    <div class="quick-sub">Start an attendance session</div>
+                                </div>
                             </div>
-                            <b>→</b>
+                            <span class="quick-arrow">&rarr;</span>
                         </a>
 
                         <a href="/scan-page" class="quick-card">
-                            <span>RF</span>
-                            <div>
-                                <strong>Scan RFID</strong>
-                                <small>Mark attendance using RFID</small>
+                            <div class="quick-left">
+                                <div class="quick-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                                        <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                                        <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                                        <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="quick-title">Scan RFID</div>
+                                    <div class="quick-sub">Mark attendance using RFID</div>
+                                </div>
                             </div>
-                            <b>→</b>
+                            <span class="quick-arrow">&rarr;</span>
                         </a>
                     </div>
-
-                </div>
+                </section>
 
             </section>
 
@@ -307,15 +468,38 @@
 
     </div>
 
+    <script>
+        function updateClocks() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            const dateStr = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+            const topEl = document.getElementById("topbarClock");
+            const heroEl = document.getElementById("heroClock");
+            if (topEl) topEl.textContent = `${timeStr} • ${dateStr}`;
+            if (heroEl) heroEl.textContent = `${timeStr} • ${dateStr.toUpperCase()}`;
+        }
+        updateClocks();
+        setInterval(updateClocks, 1000);
+
+        document.querySelectorAll("[data-code]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const code = btn.getAttribute("data-code");
+                if (!code || !navigator.clipboard) return;
+                navigator.clipboard.writeText(code).then(() => {
+                    const span = btn.querySelector("span");
+                    if (!span) return;
+                    const prev = span.textContent;
+                    span.textContent = "Copied!";
+                    setTimeout(() => { span.textContent = prev; }, 1600);
+                });
+            });
+        });
+    </script>
+
 </body>
 
-</html>
-
-
-
-
-
-
-
-
-
+</html>
+
+
+
+

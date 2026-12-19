@@ -1,0 +1,123 @@
+﻿/* Shared Dark SaaS polish for sub-pages (keeps layouts simple) */
+body {
+    background: #060a13 !important;
+    color: #f8fafc !important;
+}
+
+.main-content,
+.dashboard-content,
+.reports-page,
+.container {
+    background: transparent !important;
+    color: #f8fafc !important;
+}
+
+/* Cards & Panels */
+.form-card,
+.info-card,
+.panel-card,
+.summary-card,
+.reports-content,
+.org-card,
+.card,
+.empty,
+.empty-reports,
+.mode-note {
+    background: #0e1729 !important;
+    border-color: rgba(148, 163, 184, 0.18) !important;
+    color: #f8fafc !important;
+    box-shadow: none !important;
+}
+
+/* Inputs, Selects, Textareas */
+input,
+select,
+textarea,
+.form-input,
+.form-select,
+.search-input,
+.filter-select {
+    background: #09101d !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    border-radius: 10px !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #64748b !important;
+}
+
+/* Buttons */
+button,
+.btn-primary,
+.btn-secondary,
+.btn-export,
+.back-link,
+.select-button,
+.create-button {
+    border-radius: 10px !important;
+}
+
+.btn-secondary,
+.btn-export,
+.back-link {
+    background: #121d33 !important;
+    color: #e2e8f0 !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+}
+
+/* Tables */
+.table-wrap,
+.table-scroll,
+table,
+.data-table {
+    background: #0b1220 !important;
+    color: #e2e8f0 !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+th,
+.data-table thead th {
+    background: #111b2e !important;
+    color: #94a3b8 !important;
+    border-bottom-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+td,
+.data-table tbody td {
+    border-bottom-color: rgba(148, 163, 184, 0.1) !important;
+}
+
+tbody tr:hover,
+.data-table tbody tr:hover {
+    background: rgba(59, 130, 246, 0.08) !important;
+}
+
+/* Badges & Pills */
+.count-pill,
+.type-tag,
+.uid-code,
+.org-type-pill,
+.org-code-pill {
+    background: rgba(59, 130, 246, 0.14) !important;
+    color: #93c5fd !important;
+    border: 1px solid rgba(59, 130, 246, 0.28) !important;
+}
+
+/* Prevent oversized inline/unscoped SVGs (fixes /reports giant icon) */
+.empty-icon svg,
+.empty-reports svg,
+.reports-content svg,
+.status-circle svg {
+    width: 28px !important;
+    height: 28px !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
+}
+
+/* Topbar / Header strip if legacy pages use one */
+header:not(.topbar) {
+    background: #0b1220 !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+}

@@ -1,353 +1,387 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Create Attendance Session</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f5f7fb;
-            color: #172033;
-        }
-
-        .page {
-            max-width: 900px;
-            margin: 40px auto;
-            padding: 0 20px;
-        }
-
-        .header {
-            margin-bottom: 25px;
-        }
-
-        .header h1 {
-            margin: 0 0 8px;
-            font-size: 30px;
-        }
-
-        .header p {
-            margin: 0;
-            color: #6b7280;
-        }
-
-        .card {
-            background: white;
-            padding: 30px;
-            border-radius: 16px;
-            border: 1px solid #e5e7eb;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-
-        .form-group {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .full {
-            grid-column: 1 / -1;
-        }
-
-        label {
-            margin-bottom: 7px;
-            font-weight: 600;
-            font-size: 14px;
-        }
-
-        input,
-        select {
-            padding: 12px;
-            border: 1px solid #d7dce5;
-            border-radius: 9px;
-            font-size: 15px;
-            background: white;
-        }
-
-        input:focus,
-        select:focus {
-            outline: none;
-            border-color: #286bd6;
-        }
-
-        .button-row {
-            margin-top: 25px;
-            display: flex;
-            gap: 12px;
-        }
-
-        button {
-            border: none;
-            padding: 13px 22px;
-            border-radius: 9px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            background: #17324d;
-            color: white;
-        }
-
-        button:hover {
-            background: #286bd6;
-        }
-
-        .cancel {
-            padding: 13px 22px;
-            border-radius: 9px;
-            text-decoration: none;
-            border: 1px solid #d7dce5;
-            color: #374151;
-            background: white;
-        }
-
-        @media (max-width: 700px) {
-            .form-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .full {
-                grid-column: auto;
-            }
-        }
-    </style>
-</head>
+    <title>Create Session - ATTENDX</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/attendx.css') }}">
+    </head>
 
 <body>
 
-<div class="page">
+    <div class="app-shell">
 
-    <div class="header">
-        <h1>Create Attendance Session</h1>
-        <p>Create a lecture, practical, lab, or other attendance session.</p>
-    </div>
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
 
-    <div class="card">
-
-        <form action="/create-session" method="POST">
-
-            <div class="form-grid">
-
-                <div class="form-group">
-                    <label for="class_group_id">Class</label>
-
-                    <select id="class_group_id" name="class_group_id" required>
-                        <option value="">Select Class</option>
-                        {% for class_group in class_groups %}
-                        <option value="{{ class_group[0] }}">
-                            {{ class_group[1] }}
-                        </option>
-                        {% endfor %}
-                    </select>
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12a10 10 0 0 1 10-10"/>
+                        <path d="M6 12a6 6 0 0 1 6-6"/>
+                        <path d="M10 12a2 2 0 0 1 2-2"/>
+                        <circle cx="12" cy="12" r="1"/>
+                        <path d="M22 12a10 10 0 0 1-10 10"/>
+                        <path d="M18 12a6 6 0 0 1-6 6"/>
+                    </svg>
                 </div>
 
-                <div class="form-group">
-                    <label for="batch_id">Batch</label>
-
-                    <select id="batch_id" name="batch_id" required disabled>
-                        <option value="">Select Class First</option>
-                        {% for batch in batches %}
-                        <option value="{{ batch[0] }}" data-class-id="{{ batch[2] }}">
-                            {{ batch[1] }}
-                        </option>
-                        {% endfor %}
-                    </select>
+                <div>
+                    <div class="brand-name">ATTENDX</div>
+                    <div class="brand-subtitle">Smart Attendance</div>
                 </div>
-
-                <div class="form-group">
-                    <label for="class_group_id">Class</label>
-
-                    <select id="class_group_id" name="class_group_id" required>
-                        <option value="">Select Class</option>
-                        {% for class_group in class_groups %}
-                        <option value="{{ class_group[0] }}">
-                            {{ class_group[1] }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="batch_id">Batch</label>
-
-                    <select id="batch_id" name="batch_id" required>
-                        <option value="">Select Batch</option>
-                        {% for batch in batches %}
-                        <option value="{{ batch[0] }}" data-class-id="{{ batch[2] }}">
-                            {{ batch[1] }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="subject_id">Subject</label>
-
-                    <select id="subject_id" name="subject_id" required>
-                        <option value="">Select Subject</option>
-                        {% for subject in subjects %}
-                        <option value="{{ subject[0] }}">
-                            {{ subject[1] }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="teacher_id">Teacher</label>
-
-                    <select id="teacher_id" name="teacher_id" required>
-                        <option value="">Select Teacher</option>
-                        {% for teacher in teachers %}
-                        <option value="{{ teacher[0] }}">
-                            {{ teacher[1] }}{% if teacher[2] %} ({{ teacher[2] }}){% endif %}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="session_date">Session Date</label>
-
-                    <input
-                        type="date"
-                        id="session_date"
-                        name="session_date"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="session_type">Session Type</label>
-
-                    <select id="session_type" name="session_type" required>
-                        <option value="">Select Type</option>
-                        <option value="Lecture">Lecture</option>
-                        <option value="Practical">Practical</option>
-                        <option value="Tutorial">Tutorial</option>
-                        <option value="Lab">Lab</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="start_time">Start Time</label>
-
-                    <input
-                        type="time"
-                        id="start_time"
-                        name="start_time"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="end_time">End Time</label>
-
-                    <input
-                        type="time"
-                        id="end_time"
-                        name="end_time"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="room">Room / Lab</label>
-
-                    <input
-                        type="text"
-                        id="room"
-                        name="room"
-                        placeholder="Example: Room 101"
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="attendance_units">Attendance Units</label>
-
-                    <input
-                        type="number"
-                        id="attendance_units"
-                        name="attendance_units"
-                        value="1"
-                        min="1"
-                        required
-                    >
-                </div>
-
             </div>
 
-            <div class="button-row">
+            <div class="menu-title">WORKSPACE</div>
 
-                <button type="submit">
-                    Create Session
-                </button>
+            <nav class="sidebar-menu">
 
-                <a href="/" class="cancel">
-                    Cancel
+                <a href="/organization/{{ session.get('organization_id') }}" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="14" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                        </svg>
+                    </span>
+                    <span>Overview</span>
+                </a>
+
+                <a href="/register" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </span>
+                    <span>People</span>
+                </a>
+
+                <a href="/classes" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                        </svg>
+                    </span>
+                    <span>Classes</span>
+                </a>
+
+                <a href="/subjects" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                        </svg>
+                    </span>
+                    <span>Subjects</span>
+                </a>
+
+                <a href="/teachers" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </span>
+                    <span>Teachers</span>
+                </a>
+
+                <a href="/rfid-devices" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="4" width="16" height="16" rx="2"/>
+                            <rect x="9" y="9" width="6" height="6"/>
+                            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+                        </svg>
+                    </span>
+                    <span>RFID Devices</span>
+                </a>
+
+                <a href="/attendance" class="menu-item active">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                    </span>
+                    <span>Sessions</span>
+                </a>
+
+                <a href="/scan-page" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                            <line x1="7" y1="12" x2="17" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Scan RFID</span>
+                </a>
+
+                <a href="/reports" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="20" x2="18" y2="10"/>
+                            <line x1="12" y1="20" x2="12" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="14"/>
+                        </svg>
+                    </span>
+                    <span>Reports</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <a href="/organizations" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21h18"/>
+                            <path d="M5 21V7l8-4v18"/>
+                            <path d="M19 21V11l-6-4"/>
+                            <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+                        </svg>
+                    </span>
+                    <span>Organizations</span>
+                </a>
+
+                <a href="/logout" class="menu-item logout-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Logout</span>
                 </a>
 
             </div>
 
-        </form>
+        </aside>
+
+        <!-- MAIN AREA -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <div class="page-label">SESSION SCHEDULER</div>
+                    <h1>Create Attendance Session</h1>
+                </div>
+
+                <div class="topbar-right">
+                    <a href="/attendance" class="btn-secondary">View Sessions</a>
+                    <a href="/organization/{{ session.get('organization_id') }}" class="primary-btn">
+                        <span>&larr; Dashboard</span>
+                    </a>
+                </div>
+            </header>
+
+            <section class="dashboard-content">
+
+                {% if not class_groups or not batches or not subjects or not teachers %}
+                <div class="alert-banner">
+                    <div>
+                        <strong>Setup checklist incomplete</strong>
+                        <span>Make sure you have added at least one Class, Batch, Subject, and Teacher before creating a session.</span>
+                    </div>
+                    <a href="/classes" class="alert-action">Open Classes &rarr;</a>
+                </div>
+                {% endif %}
+
+                <div class="page-two-col">
+
+                    <!-- SESSION FORM -->
+                    <section class="form-card">
+                        <div class="card-header">
+                            <p class="eyebrow">SCHEDULE</p>
+                            <h2>Session Details</h2>
+                            <p>Configure a lecture, practical, tutorial, or lab session for RFID scanning.</p>
+                        </div>
+
+                        <form action="/create-session" method="POST">
+
+                            <div class="form-grid">
+
+                                <div class="form-group">
+                                    <label class="form-label" for="class_group_id">Class</label>
+                                    <select class="form-select" id="class_group_id" name="class_group_id" required>
+                                        <option value="">Select Class</option>
+                                        {% for class_group in class_groups %}
+                                        <option value="{{ class_group[0] }}">{{ class_group[1] }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="batch_id">Batch</label>
+                                    <select class="form-select" id="batch_id" name="batch_id" required disabled>
+                                        <option value="">Select Class First</option>
+                                        {% for batch in batches %}
+                                        <option value="{{ batch[0] }}" data-class-id="{{ batch[2] }}">{{ batch[1] }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="subject_id">Subject</label>
+                                    <select class="form-select" id="subject_id" name="subject_id" required>
+                                        <option value="">Select Subject</option>
+                                        {% for subject in subjects %}
+                                        <option value="{{ subject[0] }}">{{ subject[1] }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="teacher_id">Teacher</label>
+                                    <select class="form-select" id="teacher_id" name="teacher_id" required>
+                                        <option value="">Select Teacher</option>
+                                        {% for teacher in teachers %}
+                                        <option value="{{ teacher[0] }}">{{ teacher[1] }}{% if teacher[2] %} ({{ teacher[2] }}){% endif %}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="session_date">Session Date</label>
+                                    <input class="form-input" type="date" id="session_date" name="session_date" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="session_type">Session Type</label>
+                                    <select class="form-select" id="session_type" name="session_type" required>
+                                        <option value="">Select Type</option>
+                                        <option value="Lecture">Lecture</option>
+                                        <option value="Practical">Practical</option>
+                                        <option value="Tutorial">Tutorial</option>
+                                        <option value="Lab">Lab</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="start_time">Start Time</label>
+                                    <input class="form-input" type="time" id="start_time" name="start_time" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="end_time">End Time</label>
+                                    <input class="form-input" type="time" id="end_time" name="end_time" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="room">Room / Lab</label>
+                                    <input class="form-input" type="text" id="room" name="room" placeholder="e.g. Room 101 / Embedded Lab">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="attendance_units">Attendance Units</label>
+                                    <input class="form-input" type="number" id="attendance_units" name="attendance_units" value="1" min="1" required>
+                                </div>
+
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">+ Create Session</button>
+                                <a href="/attendance" class="btn-secondary">Cancel</a>
+                            </div>
+
+                        </form>
+                    </section>
+
+                    <!-- QUICK TIPS -->
+                    <aside class="info-card">
+                        <div class="card-header">
+                            <p class="eyebrow">TIPS</p>
+                            <h2>Before you start</h2>
+                            <p>Keep these points in mind for accurate attendance tracking.</p>
+                        </div>
+
+                        <div class="step-list">
+                            <div class="step-item">
+                                <span class="step-num">1</span>
+                                <div>
+                                    <strong>Match Class &amp; Batch</strong>
+                                    <p>Only students belonging to the selected class and batch can mark attendance in this session.</p>
+                                </div>
+                            </div>
+
+                            <div class="step-item">
+                                <span class="step-num">2</span>
+                                <div>
+                                    <strong>Set Time Window</strong>
+                                    <p>Start and End times help RFID scanners validate active sessions automatically.</p>
+                                </div>
+                            </div>
+
+                            <div class="step-item">
+                                <span class="step-num">3</span>
+                                <div>
+                                    <strong>Attendance Units</strong>
+                                    <p>Use <strong>1</strong> for regular 1-hour lectures and <strong>2</strong> for double-slot practical labs.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+
+                </div>
+
+            </section>
+
+        </main>
 
     </div>
 
-</div>
+    <script>
+        (function () {
+            const classSelect = document.getElementById("class_group_id");
+            const batchSelect = document.getElementById("batch_id");
+            const dateInput = document.getElementById("session_date");
 
-<script>
-    const classSelect = document.getElementById("class_group_id");
-    const batchSelect = document.getElementById("batch_id");
+            if (dateInput && !dateInput.value) {
+                const today = new Date();
+                const yyyy = today.getFullYear();
+                const mm = String(today.getMonth() + 1).padStart(2, "0");
+                const dd = String(today.getDate()).padStart(2, "0");
+                dateInput.value = `${yyyy}-${mm}-${dd}`;
+            }
 
-    const allBatchOptions = Array.from(
-        batchSelect.querySelectorAll("option[data-class-id]")
-    );
+            const allBatchOptions = Array.from(
+                batchSelect.querySelectorAll("option[data-class-id]")
+            );
 
-    classSelect.addEventListener("change", function () {
-        const selectedClassId = this.value;
+            function filterBatches() {
+                const selectedClassId = classSelect.value;
+                batchSelect.value = "";
 
-        batchSelect.value = "";
+                allBatchOptions.forEach(function (option) {
+                    const match = Boolean(selectedClassId) && option.dataset.classId === selectedClassId;
+                    option.hidden = !match;
+                    option.disabled = !match;
+                });
 
-        allBatchOptions.forEach(function (option) {
-            option.hidden = !selectedClassId ||
-                option.dataset.classId !== selectedClassId;
-        });
+                batchSelect.disabled = !selectedClassId;
+                batchSelect.options[0].textContent = selectedClassId
+                    ? "Select Batch"
+                    : "Select Class First";
+            }
 
-        batchSelect.disabled = !selectedClassId;
-        batchSelect.options[0].textContent = selectedClassId
-            ? "Select Batch"
-            : "Select Class First";
-    });
-</script>
+            classSelect.addEventListener("change", filterBatches);
+            filterBatches();
+        })();
+    </script>
 
-<script>
-    const classSelect = document.getElementById("class_group_id");
-    const batchSelect = document.getElementById("batch_id");
-
-    const allBatchOptions = Array.from(
-        batchSelect.querySelectorAll("option[data-class-id]")
-    );
-
-    classSelect.addEventListener("change", function () {
-        const selectedClassId = this.value;
-
-        batchSelect.value = "";
-
-        allBatchOptions.forEach(function (option) {
-            option.hidden = option.dataset.classId !== selectedClassId;
-        });
-    });
-</script>
 </body>
+
 </html>
+
+

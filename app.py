@@ -1,10 +1,14 @@
-from flask import Flask, render_template, request, session, redirect, jsonify
+import os
+﻿from flask import Flask, render_template, request, session, redirect, jsonify
 from functools import wraps
 from database import init_db, add_student, add_organization, seed_demo_data
 import sqlite3
 
+import secrets
+import hashlib
+import hmac
 app = Flask(__name__)
-app.secret_key = "change-this-to-a-random-secret-key"
+app.secret_key = os.environ.get("SECRET_KEY", "dev-local-change-in-production")
 
 # AUTHENTICATION HELPER
 def login_required(view_function):
@@ -489,7 +493,7 @@ def students():
 
     connection.close()
 
-    return str(students)
+    return render_template("students.html", students=students)
 
 
 # =========================
@@ -600,7 +604,69 @@ def scan():
 
     return f"Attendance marked for {student_name}!"
 
+# =========================
+# RFID DEVICE HEARTBEAT
+# =========================
+@app.route("/api/heartbeat", methods=["POST"])
+def api_heartbeat():
+    data = request.get_json(silent=True) or {}
+    device_uid = data.get("device_uid")
+    device_secret = data.get("device_secret")
 
+    if not device_uid or not device_secret:
+        return jsonify({
+            "success": False,
+            "message": "Device UID and device secret are required!"
+        }), 400
+
+    provided_hash = hashlib.sha256(device_secret.encode("utf-8")).hexdigest()
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("""
+            SELECT device_secret_hash
+            FROM rfid_devices
+            WHERE device_uid = ? AND status = 'Active'
+        """, (device_uid,))
+        device = cursor.fetchone()
+
+        if (
+            device is None
+            or not device[0]
+            or not hmac.compare_digest(provided_hash, device[0])
+        ):
+            return jsonify({
+                "success": False,
+                "message": "Invalid device credentials!"
+            }), 403
+
+        cursor.execute("""
+            UPDATE rfid_devices
+            SET last_seen_at = CURRENT_TIMESTAMP
+            WHERE device_uid = ? AND status = 'Active'
+        """, (device_uid,))
+
+        if cursor.rowcount == 0:
+            connection.rollback()
+            return jsonify({
+                "success": False,
+                "message": "Active RFID device not found!"
+            }), 404
+
+        connection.commit()
+        return jsonify({"success": True}), 200
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("RFID heartbeat failed")
+        return jsonify({
+            "success": False,
+            "message": "Heartbeat failed!"
+        }), 500
+
+    finally:
+        connection.close()
 # =========================
 # RFID API SCAN
 # =========================
@@ -616,38 +682,40 @@ def api_scan():
         }), 400
 
     device_uid = data.get("device_uid")
+    device_secret = data.get("device_secret")
     rfid_uid = data.get("rfid_uid")
     session_id = data.get("session_id")
 
-    if not device_uid or not rfid_uid or not session_id:
+    if not device_uid or not device_secret or not rfid_uid or not session_id:
         return jsonify({
             "success": False,
-            "message": "Device UID, RFID UID and Session ID are required!"
+            "message": "Device UID, device secret, RFID UID and Session ID are required!"
         }), 400
 
+    provided_hash = hashlib.sha256(device_secret.encode("utf-8")).hexdigest()
     connection = sqlite3.connect("attendance.db")
     cursor = connection.cursor()
 
     cursor.execute("""
-        SELECT organization_id
+        SELECT organization_id, device_secret_hash
         FROM rfid_devices
-        WHERE device_uid = ?
-        AND status = ?
+        WHERE device_uid = ? AND status = ?
     """, (device_uid, "Active"))
 
     device = cursor.fetchone()
 
-    if device is None:
+    if (
+        device is None
+        or not device[1]
+        or not hmac.compare_digest(provided_hash, device[1])
+    ):
         connection.close()
         return jsonify({
             "success": False,
-            "message": "RFID device is not registered or inactive!"
+            "message": "Invalid device credentials!"
         }), 403
 
     organization_id = device[0]
-
-    connection = sqlite3.connect("attendance.db")
-    cursor = connection.cursor()
 
     cursor.execute("""
         SELECT id, name, class_group_id, batch_id
@@ -750,83 +818,68 @@ def api_scan():
 @app.route("/finalize-attendance/<int:session_id>", methods=["POST"])
 @login_required
 def finalize_attendance(session_id):
-
     organization_id = session["organization_id"]
-
     connection = sqlite3.connect("attendance.db")
     cursor = connection.cursor()
 
-    cursor.execute("""
-        SELECT id, class_group_id, batch_id
-        FROM attendance_sessions
-        WHERE id = ?
-        AND organization_id = ?
-    """, (session_id, organization_id))
+    try:
+        cursor.execute("""
+            SELECT id, class_group_id, batch_id, status
+            FROM attendance_sessions
+            WHERE id = ? AND organization_id = ?
+        """, (session_id, organization_id))
 
-    attendance_session = cursor.fetchone()
+        attendance_session = cursor.fetchone()
 
-    if attendance_session is None:
-        connection.close()
-        return "Attendance session not found!", 404
+        if attendance_session is None:
+            return "Attendance session not found!", 404
 
-    class_group_id = attendance_session[1]
-    batch_id = attendance_session[2]
+        _, class_group_id, batch_id, current_status = attendance_session
 
-    cursor.execute("""
-        SELECT id
-        FROM students
-        WHERE organization_id = ?
-        AND class_group_id = ?
-        AND batch_id = ?
-        AND status = 'Active'
-    """, (organization_id, class_group_id, batch_id))
-
-    students = cursor.fetchall()
-
-    print('FINALIZE DEBUG - students:', students)
-
-    for student in students:
-
-        student_id = student[0]
+        if current_status == "Finalized":
+            return "Attendance is already finalized!", 409
 
         cursor.execute("""
             SELECT id
-            FROM attendance_records
-            WHERE session_id = ?
-            AND student_id = ?
-        """, (session_id, student_id))
+            FROM students
+            WHERE organization_id = ?
+              AND class_group_id = ?
+              AND batch_id IS ?
+              AND status = 'Active'
+        """, (organization_id, class_group_id, batch_id))
 
-        existing_record = cursor.fetchone()
+        for (student_id,) in cursor.fetchall():
+            cursor.execute("""
+                SELECT id FROM attendance_records
+                WHERE session_id = ? AND student_id = ?
+            """, (session_id, student_id))
 
-        if existing_record:
-            continue
+            if cursor.fetchone():
+                continue
+
+            cursor.execute("""
+                INSERT INTO attendance_records
+                (session_id, student_id, rfid_uid, status, marked_by, remarks)
+                VALUES (?, ?, NULL, 'Absent', 'SYSTEM', 'No RFID scan')
+            """, (session_id, student_id))
 
         cursor.execute("""
-            INSERT INTO attendance_records
-            (
-                session_id,
-                student_id,
-                rfid_uid,
-                status,
-                marked_by,
-                remarks
-            )
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (
-            session_id,
-            student_id,
-            None,
-            "Absent",
-            "SYSTEM",
-            "No RFID scan"
-        ))
+            UPDATE attendance_sessions
+            SET status = 'Finalized'
+            WHERE id = ? AND organization_id = ?
+        """, (session_id, organization_id))
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+        return "Attendance finalized successfully!"
 
-    return "Attendance finalized successfully!"
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Attendance finalization failed")
+        return "Could not finalize attendance. Check server logs.", 500
 
-# =========================
+    finally:
+        connection.close()
+
 # VIEW ATTENDANCE
 # =========================
 @app.route("/attendance")
@@ -989,6 +1042,45 @@ def rfid_devices_page():
     )
 
 
+
+
+@app.route("/api/rfid-devices/status", methods=["GET"])
+@login_required
+def rfid_device_status_api():
+    organization_id = session["organization_id"]
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("""
+            SELECT device_uid, status, last_seen_at,
+                   CASE
+                     WHEN status = 'Active'
+                      AND last_seen_at IS NOT NULL
+                      AND (julianday('now') - julianday(last_seen_at)) * 86400 <= 20
+                     THEN 1 ELSE 0
+                   END
+            FROM rfid_devices
+            WHERE organization_id = ?
+        """, (organization_id,))
+
+        devices = [
+            {
+                "device_uid": row[0],
+                "status": row[1],
+                "last_seen_at": row[2],
+                "hardware_connected": bool(row[3])
+            }
+            for row in cursor.fetchall()
+        ]
+        return jsonify({"success": True, "devices": devices})
+    except Exception:
+        app.logger.exception("Unable to retrieve RFID device status")
+        return jsonify({"success": False}), 500
+    finally:
+        connection.close()
+
+
 @app.route("/rfid-devices", methods=["POST"])
 @login_required
 def register_rfid_device():
@@ -1018,12 +1110,36 @@ def register_rfid_device():
         if cursor.fetchone() is not None:
             return "Device UID is already registered for your organization!", 400
 
+        device_secret = secrets.token_urlsafe(32)
+        device_secret_hash = hashlib.sha256(device_secret.encode("utf-8")).hexdigest()
+
         cursor.execute("""
             INSERT INTO rfid_devices
-            (organization_id, device_uid, device_name, location, status)
-            VALUES (?, ?, ?, ?, ?)
-        """, (organization_id, device_uid, device_name, location, status))
+            (organization_id, device_uid, device_name, location, status, device_secret_hash)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            organization_id, device_uid, device_name, location, status,
+            device_secret_hash
+        ))
         connection.commit()
+
+        cursor.execute("""
+            SELECT id, device_uid, device_name, location, status,
+                   last_seen_at, created_at
+            FROM rfid_devices
+            WHERE organization_id = ?
+            ORDER BY created_at DESC, id DESC
+        """, (organization_id,))
+        devices = cursor.fetchall()
+
+        return render_template(
+            "rfid_devices.html",
+            devices=devices,
+            organization_id=organization_id,
+            new_device_secret=device_secret,
+            new_device_name=device_name
+        )
+
     except sqlite3.IntegrityError:
         connection.rollback()
         return "Device UID is already registered!", 400
@@ -1033,6 +1149,73 @@ def register_rfid_device():
     return redirect("/rfid-devices")
 
 
+# ROTATE RFID DEVICE SECRET
+@app.route("/rfid-devices/<int:device_id>/rotate-secret", methods=["POST"])
+@login_required
+def rotate_rfid_device_secret(device_id):
+    organization_id = session.get("organization_id")
+
+    if not organization_id:
+        return "Organization session missing.", 400
+
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT device_name
+            FROM rfid_devices
+            WHERE id = ? AND organization_id = ?
+            """,
+            (device_id, organization_id),
+        )
+        device = cursor.fetchone()
+
+        if not device:
+            return "Device not found.", 404
+
+        new_secret = secrets.token_urlsafe(32)
+        new_secret_hash = hashlib.sha256(
+            new_secret.encode("utf-8")
+        ).hexdigest()
+
+        cursor.execute(
+            """
+            UPDATE rfid_devices
+            SET device_secret_hash = ?
+            WHERE id = ? AND organization_id = ?
+            """,
+            (new_secret_hash, device_id, organization_id),
+        )
+        connection.commit()
+
+        devices = cursor.execute(
+            """
+            SELECT id, device_uid, device_name, location, status,
+                   last_seen_at, created_at
+            FROM rfid_devices
+            WHERE organization_id = ?
+            ORDER BY created_at DESC, id DESC
+            """,
+            (organization_id,),
+        ).fetchall()
+
+        return render_template(
+            "rfid_devices.html",
+            devices=devices,
+            organization_id=organization_id,
+            new_device_secret=new_secret,
+            new_device_name=device[0],
+        )
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Failed to rotate RFID device secret")
+        return "Could not rotate device secret.", 500
+
+    finally:
+        connection.close()
 # SCAN PAGE
 
 # =========================
@@ -1197,7 +1380,80 @@ def create_session():
     connection.close()
 
     return "Attendance session created successfully!"
+# SUBJECTS PAGE
+@app.route("/subjects", methods=["GET", "POST"])
+@login_required
+def subjects_page():
+    organization_id = session["organization_id"]
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
 
+    if request.method == "POST":
+        code = request.form.get("code", "").strip()
+        name = request.form.get("name", "").strip()
+
+        if not code or not name:
+            connection.close()
+            return "Subject code and name are required!", 400
+
+        try:
+            cursor.execute(
+                "INSERT INTO subjects (organization_id, code, name) VALUES (?, ?, ?)",
+                (organization_id, code, name)
+            )
+            connection.commit()
+        except sqlite3.IntegrityError:
+            connection.close()
+            return "Subject code already exists in this organization!", 400
+
+    cursor.execute(
+        "SELECT id, code, name FROM subjects WHERE organization_id = ? ORDER BY name",
+        (organization_id,)
+    )
+    subjects = cursor.fetchall()
+    connection.close()
+
+    return render_template("subjects.html", subjects=subjects)
+
+
+# TEACHERS PAGE
+@app.route("/teachers", methods=["GET", "POST"])
+@login_required
+def teachers_page():
+    organization_id = session["organization_id"]
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        employee_code = request.form.get("employee_code", "").strip()
+        email = request.form.get("email", "").strip()
+
+        if not name:
+            connection.close()
+            return "Teacher name is required!", 400
+
+        try:
+            cursor.execute(
+                """INSERT INTO teachers
+                   (organization_id, name, employee_code, email)
+                   VALUES (?, ?, ?, ?)""",
+                (organization_id, name, employee_code or None, email or None)
+            )
+            connection.commit()
+        except sqlite3.IntegrityError:
+            connection.close()
+            return "Teacher employee code already exists!", 400
+
+    cursor.execute(
+        """SELECT id, name, employee_code, email
+           FROM teachers WHERE organization_id = ? ORDER BY name""",
+        (organization_id,)
+    )
+    teachers = cursor.fetchall()
+    connection.close()
+
+    return render_template("teachers.html", teachers=teachers)
 # LOGIN
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -1233,6 +1489,190 @@ def logout():
     session.clear()
     return redirect("/login")
 
+
+
+# SIGNUP
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    if request.method == "GET":
+        return render_template("signup.html")
+
+    organization_name = request.form.get("organization_name", "").strip()
+    organization_type = request.form.get("organization_type", "").strip()
+    organization_code = request.form.get("organization_code", "").strip()
+    admin_name = request.form.get("admin_name", "").strip()
+    admin_email = request.form.get("admin_email", "").strip().lower()
+    password = request.form.get("password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    if not all([
+        organization_name, organization_type, organization_code,
+        admin_name, admin_email, password, confirm_password
+    ]):
+        return "All fields are required.", 400
+
+    if len(organization_name) > 100 or len(admin_name) > 100:
+        return "Names must be 100 characters or fewer.", 400
+
+    if len(organization_code) > 50 or len(admin_email) > 254:
+        return "Organization code or email is too long.", 400
+
+    # Basic email format check; does not verify mailbox ownership.
+    email_pattern = r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
+    if not (admin_email.count("@") == 1 and " " not in admin_email and "." in admin_email.split("@")[-1] and "." not in admin_email.split("@")[-1][:1] and not admin_email.endswith(".")):
+        return "Please enter a valid email address.", 400
+
+    if len(password) < 8:
+        return "Password must contain at least 8 characters.", 400
+
+    if password != confirm_password:
+        return "Passwords do not match.", 400
+
+    allowed_types = {"College", "School", "Coaching", "Company", "Other"}
+    if organization_type not in allowed_types:
+        return "Please select a valid organization type.", 400
+
+    from auth import create_password_hash
+
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            "SELECT id FROM organizations WHERE lower(code) = lower(?)",
+            (organization_code,)
+        )
+        if cursor.fetchone():
+            return "Organization code already exists!", 409
+
+        cursor.execute(
+            "SELECT id FROM users WHERE lower(email) = lower(?)",
+            (admin_email,)
+        )
+        if cursor.fetchone():
+            return "Email already registered!", 409
+
+        cursor.execute("""
+            INSERT INTO organizations (name, organization_type, code)
+            VALUES (?, ?, ?)
+        """, (organization_name, organization_type, organization_code))
+
+        organization_id = cursor.lastrowid
+        password_hash = create_password_hash(password)
+
+        cursor.execute("""
+            INSERT INTO users
+            (organization_id, teacher_id, name, email, password_hash, role, status)
+            VALUES (?, NULL, ?, ?, ?, 'Admin', 'Active')
+        """, (organization_id, admin_name, admin_email, password_hash))
+
+        connection.commit()
+
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        return "Signup failed. Organization code or email may already exist.", 409
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Organization signup failed")
+        return "Signup failed. Please try again.", 500
+
+
+    finally:
+        connection.close()
+
+    return redirect("/login")
+
+
+
+@app.after_request
+def wrap_plain_text_responses(response):
+    try:
+        if (
+            response.direct_passthrough
+            or request.path.startswith("/api/")
+            or request.path.startswith("/static/")
+            or response.status_code in (301, 302, 303, 307, 308)
+            or response.mimetype != "text/html"
+            or "text/html" not in request.headers.get("Accept", "")
+        ):
+            return response
+
+        body = response.get_data(as_text=True).strip()
+        if not body or "<html" in body.lower() or "<!doctype" in body.lower():
+            return response
+
+        lower = body.lower()
+        error_terms = (
+            "invalid", "required", "not found", "not registered", "not available",
+            "not assigned", "denied", "failed", "could not", "missing",
+            "must contain", "do not match", "please enter", "please select",
+            "too long", "fewer"
+        )
+
+        if "already" in lower and response.status_code < 500:
+            status_kind, badge_label, title = "warning", "NOTICE", "Already Recorded"
+        elif response.status_code >= 400 or any(term in lower for term in error_terms):
+            status_kind, badge_label, title = "error", "ACTION NEEDED", "Request Could Not Be Completed"
+        else:
+            status_kind, badge_label, title = "success", "SUCCESS", "Action Completed"
+
+        org_id = session.get("organization_id")
+        path = request.path
+        primary_label, primary_url = ("Back to Dashboard", f"/organization/{org_id}") if org_id else ("Back to Login", "/login")
+        secondary_label, secondary_url = None, None
+
+        if path.startswith("/register"):
+            primary_label, primary_url = "View All Students", "/students"
+            secondary_label, secondary_url = "Register Another", "/register"
+        elif path.startswith("/scan"):
+            primary_label, primary_url = "Scan Next Card", "/scan-page"
+            secondary_label, secondary_url = "View Attendance", "/attendance"
+        elif path.startswith("/create-session"):
+            primary_label, primary_url = "View Sessions", "/attendance"
+            secondary_label, secondary_url = "Scan RFID", "/scan-page"
+        elif path.startswith("/finalize-attendance"):
+            primary_label, primary_url = "View Reports", "/reports"
+            secondary_label, secondary_url = "Back to Sessions", "/attendance"
+        elif path.startswith("/classes"):
+            primary_label, primary_url = "Back to Classes", "/classes"
+        elif path.startswith("/subjects"):
+            primary_label, primary_url = "Back to Subjects", "/subjects"
+        elif path.startswith("/teachers"):
+            primary_label, primary_url = "Back to Teachers", "/teachers"
+        elif path.startswith("/rfid-devices"):
+            primary_label, primary_url = "Back to RFID Devices", "/rfid-devices"
+        elif path == "/organization":
+            if org_id:
+                primary_label, primary_url = "View Organizations", "/organizations"
+            else:
+                primary_label, primary_url = "Go to Signup", "/signup"
+        elif path.startswith("/login"):
+            primary_label, primary_url = "Try Login Again", "/login"
+        elif path.startswith("/signup"):
+            primary_label, primary_url = "Back to Signup", "/signup"
+
+        html = render_template(
+            "status_message.html",
+            title=title,
+            badge_label=badge_label,
+            status_kind=status_kind,
+            message=body,
+            primary_label=primary_label,
+            primary_url=primary_url,
+            secondary_label=secondary_label,
+            secondary_url=secondary_url,
+        )
+        response.set_data(html)
+    except Exception:
+        pass
+    return response
+
 if __name__ == '__main__':
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)
+
+
+
+import re
+
 

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -498,7 +498,7 @@ input:focus{
     box-shadow:0 0 0 4px rgba(40,116,209,.1);
 }
 
-button{
+button[type="submit"]{
     width:100%;
     height:56px;
     margin-top:28px;
@@ -512,7 +512,7 @@ button{
     transition:.2s;
 }
 
-button:hover{
+button[type="submit"]:hover{
     transform:translateY(-2px);
     box-shadow:0 10px 25px rgba(20,80,140,.25);
 }
@@ -540,6 +540,48 @@ button:hover{
         padding:30px 24px;
         border-radius:22px;
     }
+}
+.password-wrapper{
+    position:relative;
+}
+
+.password-wrapper input{
+    padding-right:70px;
+}
+
+.toggle-password{
+    position:absolute;
+    right:12px;
+    top:50%;
+    transform:translateY(-50%);
+    background:transparent;
+    border:none;
+    color:#2163a9;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    padding:4px 6px;
+}
+
+.toggle-password:hover{
+    color:#173b5d;
+}
+
+.signup-link{
+    text-align:center;
+    margin-top:20px;
+    font-size:14px;
+    color:#64748b;
+}
+
+.signup-link a{
+    color:#2163a9;
+    font-weight:700;
+    text-decoration:none;
+}
+
+.signup-link a:hover{
+    text-decoration:underline;
 }
 </style>
 </head>
@@ -578,17 +620,22 @@ button:hover{
 
                 <label for="password">Password</label>
 
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Enter your password"
-                    required
-                >
+                <div class="password-wrapper">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        required
+                    >
+                    <button type="button" class="toggle-password" onclick="togglePassword('password', this)">Show</button>
+                </div>
 
                 <button type="submit">Login</button>
 
             </form>
+
+            <p class="signup-link">Don't have an account? <a href="/signup">Create Organization</a></p>
 
             <div class="footer">RFID Attendance System - Secure Access</div>
 
@@ -628,8 +675,20 @@ if (robot) {
         });
     });
 }
+
+function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "Hide";
+    } else {
+        input.type = "password";
+        btn.textContent = "Show";
+    }
+}
 </script>
 </body>
 </html>
+
 
 

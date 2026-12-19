@@ -1,0 +1,198 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Organization | RFID Attendance</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #172033;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 480px;
+            padding: 32px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 {
+            margin: 0 0 10px;
+            font-size: 27px;
+        }
+
+        .subtitle {
+            margin-bottom: 24px;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid #bfdbfe;
+            border-color: #2563eb;
+        }
+
+        .password-wrapper {
+            position: relative;
+        }
+
+        .password-wrapper input {
+            padding-right: 68px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: #2563eb;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 4px 6px;
+        }
+
+        .toggle-password:hover {
+            color: #1d4ed8;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            margin-top: 24px;
+            padding: 13px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button[type="submit"]:hover {
+            background: #1d4ed8;
+        }
+
+        .footer {
+            margin-top: 22px;
+            text-align: center;
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        a {
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="card">
+        <h1>Create your organization</h1>
+        <p class="subtitle">
+            Register your organization to start using the RFID Attendance System.
+        </p>
+
+        <form action="/signup" method="POST">
+            <label for="organization_name">Organization Name</label>
+            <input id="organization_name" name="organization_name"
+                   required maxlength="100" placeholder="e.g. Demo College">
+
+            <label for="organization_type">Organization Type</label>
+            <select id="organization_type" name="organization_type" required>
+                <option value="">Select type</option>
+                <option value="College">College</option>
+                <option value="School">School</option>
+                <option value="Coaching">Coaching Institute</option>
+                <option value="Company">Company</option>
+                <option value="Other">Other</option>
+            </select>
+
+            <label for="organization_code">Organization Code</label>
+            <input id="organization_code" name="organization_code"
+                   required maxlength="50" placeholder="Choose a unique code">
+
+            <label for="admin_name">Admin Name</label>
+            <input id="admin_name" name="admin_name"
+                   required maxlength="100" placeholder="Your full name">
+
+            <label for="admin_email">Admin Email</label>
+            <input id="admin_email" name="admin_email" type="email"
+                   required maxlength="254" placeholder="you@example.com">
+
+            <label for="password">RFID System Password</label>
+            <div class="password-wrapper">
+                <input id="password" name="password" type="password"
+                       required minlength="8" autocomplete="new-password"
+                       placeholder="At least 8 characters">
+                <button type="button" class="toggle-password"
+                        onclick="togglePassword('password', this)">Show</button>
+            </div>
+
+            <label for="confirm_password">Confirm Password</label>
+            <div class="password-wrapper">
+                <input id="confirm_password" name="confirm_password"
+                       type="password" required minlength="8"
+                       autocomplete="new-password"
+                       placeholder="Enter password again">
+                <button type="button" class="toggle-password"
+                        onclick="togglePassword('confirm_password', this)">Show</button>
+            </div>
+
+            <button type="submit">Create Account</button>
+        </form>
+
+        <p class="footer">
+            Already registered? <a href="/login">Login</a>
+        </p>
+    </main>
+
+    <script>
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (input.type === "password") {
+                input.type = "text";
+                btn.textContent = "Hide";
+            } else {
+                input.type = "password";
+                btn.textContent = "Show";
+            }
+        }
+    </script>
+</body>
+</html>

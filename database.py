@@ -382,6 +382,14 @@ def init_db():
     """)
 
         # =========================================================
+    # RFID DEVICE AUTHENTICATION MIGRATION
+    cursor.execute("PRAGMA table_info(rfid_devices)")
+    device_columns = {row[1] for row in cursor.fetchall()}
+    if "device_secret_hash" not in device_columns:
+        cursor.execute(
+            "ALTER TABLE rfid_devices ADD COLUMN device_secret_hash TEXT"
+        )
+
     # INDEXES
     # Make searches faster as data grows
     # =========================================================

@@ -1,252 +1,610 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Attendance Reports</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
-    <style>
-        .reports-page {
-            max-width: 1500px;
-            margin: auto;
-            padding: 32px 36px;
-        }
-
-        .reports-heading {
+    <title>Attendance Reports - ATTENDX</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/attendx.css') }}">
+        <style>
+        .filter-bar {
             display: flex;
-            align-items: flex-start;
+            align-items: center;
             justify-content: space-between;
-            gap: 20px;
-            margin-bottom: 24px;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
         }
 
-        .reports-heading h1 {
-            margin-top: 5px;
-            font-size: 28px;
+        .filter-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex: 1;
         }
 
-        .reports-heading p {
-            max-width: 650px;
-            margin-top: 7px;
-            color: #7b8799;
-            font-size: 14px;
-            line-height: 1.5;
+        .search-input {
+            min-width: 240px;
+            flex: 1;
+            max-width: 360px;
+            height: 40px;
+            padding: 0 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 13px;
+            font-family: inherit;
+            color: #0f172a;
+            background: #ffffff;
         }
 
-        .back-link {
+        .search-input:focus,
+        .filter-select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .filter-select {
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 13px;
+            font-family: inherit;
+            color: #0f172a;
+            background: #ffffff;
+        }
+
+        .count-pill {
             display: inline-flex;
             align-items: center;
-            min-height: 38px;
-            padding: 8px 13px;
-            border: 1px solid #dce5ef;
-            border-radius: 9px;
-            color: #17324d;
-            font-size: 13px;
-            font-weight: 700;
-            background: #ffffff;
-        }
-
-        .summary-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
-            margin-bottom: 20px;
-        }
-
-        .summary-card {
-            background: #ffffff;
-            border: 1px solid #e4e8ef;
-            border-radius: 12px;
-            padding: 18px 20px;
-        }
-
-        .summary-card span {
-            display: block;
-            color: #8993a4;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #2563eb;
             font-size: 12px;
             font-weight: 700;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
+            white-space: nowrap;
         }
 
-        .summary-card strong {
-            display: block;
-            margin-top: 7px;
-            color: #17324d;
-            font-size: 26px;
-        }
-
-        .reports-content {
-            background: #ffffff;
-            border: 1px solid #e4e8ef;
-            border-radius: 12px;
-            overflow: hidden;
-        }
-
-        .table-scroll {
-            overflow-x: auto;
-        }
-
-        table {
+        .table-wrap {
             width: 100%;
-            min-width: 1100px;
-            border-collapse: collapse;
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
         }
 
-        th,
-        td {
-            padding: 13px 14px;
-            border-bottom: 1px solid #eef1f5;
+        .data-table {
+            width: 100%;
+            min-width: 960px;
+            border-collapse: collapse;
+            background: #ffffff;
+        }
+
+        .data-table thead th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
             text-align: left;
+            padding: 13px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .data-table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
             font-size: 13px;
+            color: #334155;
             vertical-align: middle;
         }
 
-        th {
-            color: #5d6b7f;
-            background: #f8fafc;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-
-        tbody tr:last-child td {
+        .data-table tbody tr:last-child td {
             border-bottom: none;
         }
 
-        tbody tr:hover {
-            background: #fbfcfe;
+        .data-table tbody tr:hover {
+            background: #f8fbff;
         }
 
         .student-cell {
-            color: #17324d;
+            color: #0f172a;
             font-weight: 700;
             white-space: nowrap;
         }
 
-        .muted {
-            color: #8a94a6;
+        .muted-cell {
+            color: #64748b;
+            font-size: 12px;
+            white-space: nowrap;
         }
 
-        .status {
+        .uid-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .type-tag {
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-badge {
             display: inline-flex;
             align-items: center;
-            min-height: 26px;
-            padding: 3px 9px;
+            gap: 5px;
+            padding: 4px 10px;
             border-radius: 999px;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 700;
             white-space: nowrap;
         }
 
         .status-present {
-            color: #159447;
-            background: #e8f7ef;
+            color: #059669;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
         }
 
         .status-absent {
-            color: #b42318;
-            background: #fef0ee;
+            color: #dc2626;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
         }
 
         .status-other {
-            color: #5d6b7f;
-            background: #eef3f9;
+            color: #475569;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
         }
 
-        .empty-reports {
-            padding: 42px 20px;
-            color: #8a94a6;
-            text-align: center;
+        .btn-export {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 40px;
+            padding: 0 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
         }
 
-        @media (max-width: 700px) {
-            .reports-page {
-                padding: 24px 20px;
-            }
+        .btn-export:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
 
-            .reports-heading {
-                flex-direction: column;
-            }
-
-            .summary-grid {
-                grid-template-columns: 1fr;
-            }
+        .btn-export svg {
+            width: 15px;
+            height: 15px;
         }
     </style>
 </head>
 
 <body>
-    <main class="reports-page">
-        <header class="reports-heading">
-            <div>
-                <div class="eyebrow">ORGANIZATION WORKSPACE</div>
-                <h1>Attendance Reports</h1>
-                <p>Review attendance records for the logged-in organization. Records are ordered with the newest scans first.</p>
-            </div>
-            <a href="{{ url_for('select_organization', organization_id=organization_id) }}" class="back-link">Back to Dashboard</a>
-        </header>
 
-        <section class="summary-grid" aria-label="Attendance summary">
-            <div class="summary-card">
-                <span>Total Records</span>
-                <strong>{{ summary.total }}</strong>
-            </div>
-            <div class="summary-card">
-                <span>Present</span>
-                <strong>{{ summary.present }}</strong>
-            </div>
-            <div class="summary-card">
-                <span>Absent</span>
-                <strong>{{ summary.absent }}</strong>
-            </div>
-        </section>
+    {% set attendance_rate = ((summary.present / summary.total) * 100) | round(1) if summary.total else 0 %}
 
-        <section class="reports-content" aria-labelledby="reports-table-heading">
-            <h2 id="reports-table-heading" class="sr-only">Attendance records</h2>
-            <div class="table-scroll">
-                {% if records %}
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Student Name</th>
-                                <th>Roll Number</th>
-                                <th>RFID UID</th>
-                                <th>Subject</th>
-                                <th>Session Type</th>
-                                <th>Status</th>
-                                <th>Marked At</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for record in records %}
-                                <tr>
-                                    <td>{{ record[0] }}</td>
-                                    <td class="student-cell">{{ record[1] }}</td>
-                                    <td class="muted">{{ record[2] }}</td>
-                                    <td class="muted">{{ record[3] }}</td>
-                                    <td>{{ record[4] }}</td>
-                                    <td class="muted">{{ record[5] or "N/A" }}</td>
-                                    <td>
-                                        <span class="status {% if record[6] == 'Present' %}status-present{% elif record[6] == 'Absent' %}status-absent{% else %}status-other{% endif %}">
-                                            {{ record[6] }}
-                                        </span>
-                                    </td>
-                                    <td class="muted">{{ record[7] or "N/A" }}</td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                {% else %}
-                    <div class="empty-reports">No attendance records found.</div>
-                {% endif %}
+    <div class="app-shell">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12a10 10 0 0 1 10-10"/>
+                        <path d="M6 12a6 6 0 0 1 6-6"/>
+                        <path d="M10 12a2 2 0 0 1 2-2"/>
+                        <circle cx="12" cy="12" r="1"/>
+                        <path d="M22 12a10 10 0 0 1-10 10"/>
+                        <path d="M18 12a6 6 0 0 1-6 6"/>
+                    </svg>
+                </div>
+
+                <div>
+                    <div class="brand-name">ATTENDX</div>
+                    <div class="brand-subtitle">Smart Attendance</div>
+                </div>
             </div>
-        </section>
-    </main>
+
+            <div class="menu-title">WORKSPACE</div>
+
+            <nav class="sidebar-menu">
+
+                <a href="{{ url_for('select_organization', organization_id=organization_id) }}" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="14" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                        </svg>
+                    </span>
+                    <span>Overview</span>
+                </a>
+
+                <a href="/register" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </span>
+                    <span>People</span>
+                </a>
+
+                <a href="/classes" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                        </svg>
+                    </span>
+                    <span>Classes</span>
+                </a>
+
+                <a href="/subjects" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                        </svg>
+                    </span>
+                    <span>Subjects</span>
+                </a>
+
+                <a href="/teachers" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </span>
+                    <span>Teachers</span>
+                </a>
+
+                <a href="/rfid-devices" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="4" width="16" height="16" rx="2"/>
+                            <rect x="9" y="9" width="6" height="6"/>
+                            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+                        </svg>
+                    </span>
+                    <span>RFID Devices</span>
+                </a>
+
+                <a href="/attendance" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                    </span>
+                    <span>Sessions</span>
+                </a>
+
+                <a href="/scan-page" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                            <line x1="7" y1="12" x2="17" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Scan RFID</span>
+                </a>
+
+                <a href="/reports" class="menu-item active">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="20" x2="18" y2="10"/>
+                            <line x1="12" y1="20" x2="12" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="14"/>
+                        </svg>
+                    </span>
+                    <span>Reports</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <a href="/organizations" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21h18"/>
+                            <path d="M5 21V7l8-4v18"/>
+                            <path d="M19 21V11l-6-4"/>
+                            <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+                        </svg>
+                    </span>
+                    <span>Organizations</span>
+                </a>
+
+                <a href="/logout" class="menu-item logout-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Logout</span>
+                </a>
+
+            </div>
+
+        </aside>
+
+        <!-- MAIN AREA -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <div class="page-label">ANALYTICS &amp; EXPORTS</div>
+                    <h1>Attendance Reports</h1>
+                </div>
+
+                <div class="topbar-right">
+                    {% if records %}
+                    <button type="button" class="btn-export" onclick="exportReportsCSV()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span>Export CSV</span>
+                    </button>
+                    {% endif %}
+                    <a href="{{ url_for('select_organization', organization_id=organization_id) }}" class="primary-btn">
+                        <span>&larr; Dashboard</span>
+                    </a>
+                </div>
+            </header>
+
+            <section class="dashboard-content">
+
+                <!-- SUMMARY STATS -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p>Total Records</p>
+                            <h3>{{ summary.total }}</h3>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p>Present</p>
+                            <h3>{{ summary.present }}</h3>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#fef2f2; color:#dc2626;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="15" y1="9" x2="9" y2="15"/>
+                                <line x1="9" y1="9" x2="15" y2="15"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p>Absent</p>
+                            <h3>{{ summary.absent }}</h3>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#f5f3ff; color:#7c3aed;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="20" x2="18" y2="10"/>
+                                <line x1="12" y1="20" x2="12" y2="4"/>
+                                <line x1="6" y1="20" x2="6" y2="14"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p>Attendance Rate</p>
+                            <h3>{{ attendance_rate }}%</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- REPORTS TABLE CARD -->
+                <section class="form-card" aria-labelledby="reports-table-heading">
+                    <div class="card-header" style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px;">
+                        <div>
+                            <p class="eyebrow">RECORDS LOG</p>
+                            <h2 id="reports-table-heading">Attendance History</h2>
+                            <p>Newest scans appear first. Filter by student, roll number, subject, or status.</p>
+                        </div>
+                        <span class="count-pill" id="visibleCount">{{ records | length }} Record{% if records | length != 1 %}s{% endif %}</span>
+                    </div>
+
+                    {% if records %}
+                        <div class="filter-bar">
+                            <div class="filter-controls">
+                                <input
+                                    type="text"
+                                    id="reportSearch"
+                                    class="search-input"
+                                    placeholder="Search student, roll no, RFID, or subject..."
+                                >
+                                <select id="statusFilter" class="filter-select">
+                                    <option value="all">All Statuses</option>
+                                    <option value="Present">Present Only</option>
+                                    <option value="Absent">Absent Only</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table class="data-table" id="reportsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Student Name</th>
+                                        <th>Roll Number</th>
+                                        <th>RFID UID</th>
+                                        <th>Subject</th>
+                                        <th>Session Type</th>
+                                        <th>Status</th>
+                                        <th>Marked At</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in records %}
+                                        <tr data-status="{{ record[6] }}">
+                                            <td class="muted-cell">{{ record[0] }}</td>
+                                            <td class="student-cell">{{ record[1] }}</td>
+                                            <td>{{ record[2] }}</td>
+                                            <td>
+                                                {% if record[3] %}
+                                                    <span class="uid-code">{{ record[3] }}</span>
+                                                {% else %}
+                                                    <span class="muted-cell">&mdash;</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ record[4] }}</td>
+                                            <td><span class="type-tag">{{ record[5] or "N/A" }}</span></td>
+                                            <td>
+                                                {% if record[6] == 'Present' %}
+                                                    <span class="status-badge status-present">&#10003; Present</span>
+                                                {% elif record[6] == 'Absent' %}
+                                                    <span class="status-badge status-absent">&#10005; Absent</span>
+                                                {% else %}
+                                                    <span class="status-badge status-other">{{ record[6] }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="muted-cell">{{ record[7] or "N/A" }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="20" x2="18" y2="10"/>
+                                    <line x1="12" y1="20" x2="12" y2="4"/>
+                                    <line x1="6" y1="20" x2="6" y2="14"/>
+                                </svg>
+                            </div>
+                            <h4>No attendance records yet</h4>
+                            <p>Once students scan their RFID cards or sessions are finalized, detailed reports will show up here.</p>
+                        </div>
+                    {% endif %}
+                </section>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script>
+        (function () {
+            const searchInput = document.getElementById("reportSearch");
+            const statusFilter = document.getElementById("statusFilter");
+            const table = document.getElementById("reportsTable");
+            const countBadge = document.getElementById("visibleCount");
+
+            if (!table || !searchInput || !statusFilter) return;
+
+            const rows = Array.from(table.querySelectorAll("tbody tr"));
+
+            function applyFilters() {
+                const query = searchInput.value.trim().toLowerCase();
+                const status = statusFilter.value;
+                let visible = 0;
+
+                rows.forEach((row) => {
+                    const rowText = row.textContent.toLowerCase();
+                    const rowStatus = row.dataset.status || "";
+                    const matchesQuery = !query || rowText.includes(query);
+                    const matchesStatus = status === "all" || rowStatus === status;
+                    const show = matchesQuery && matchesStatus;
+                    row.style.display = show ? "" : "none";
+                    if (show) visible++;
+                });
+
+                if (countBadge) {
+                    countBadge.textContent = `${visible} Record${visible === 1 ? "" : "s"}`;
+                }
+            }
+
+            searchInput.addEventListener("input", applyFilters);
+            statusFilter.addEventListener("change", applyFilters);
+        })();
+
+        function exportReportsCSV() {
+            const table = document.getElementById("reportsTable");
+            if (!table) return;
+
+            const csvRows = [];
+            const headerCells = Array.from(table.querySelectorAll("thead th"));
+            csvRows.push(headerCells.map((th) => `"${th.textContent.trim().replace(/"/g, '""')}"`).join(","));
+
+            const bodyRows = Array.from(table.querySelectorAll("tbody tr")).filter((tr) => tr.style.display !== "none");
+            bodyRows.forEach((tr) => {
+                const cells = Array.from(tr.querySelectorAll("td")).map((td) => {
+                    const text = td.textContent.replace(/[✓✕]/g, "").trim().replace(/"/g, '""');
+                    return `"${text}"`;
+                });
+                csvRows.push(cells.join(","));
+            });
+
+            const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "attendance_report.csv";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+
 </body>
 
 </html>
+
+

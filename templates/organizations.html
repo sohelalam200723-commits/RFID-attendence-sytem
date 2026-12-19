@@ -1,133 +1,396 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Organizations</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f6f8;
-            margin: 0;
-            padding: 40px;
+    <title>Organizations - ATTENDX</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/attendx.css') }}">
+        <style>
+        .org-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 18px;
         }
 
-        .container {
-            max-width: 850px;
-            margin: auto;
-        }
-
-        h1 {
-            text-align: center;
-            margin-bottom: 8px;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: #777;
-            margin-bottom: 30px;
-        }
-
-        .organization-card {
-            background: white;
+        .org-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
             padding: 22px;
-            margin-bottom: 15px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
             display: flex;
+            flex-direction: column;
             justify-content: space-between;
+            gap: 18px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .org-card:hover {
+            border-color: #93c5fd;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.08);
+        }
+
+        .org-card.current-org {
+            border-color: #2563eb;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+        }
+
+        .org-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .org-identity {
+            display: flex;
             align-items: center;
+            gap: 14px;
+            min-width: 0;
         }
 
-        .organization-name {
-            font-size: 20px;
-            font-weight: bold;
-            margin-bottom: 7px;
+        .org-avatar {
+            width: 46px;
+            height: 46px;
+            min-width: 46px;
+            border-radius: 12px;
+            background: #eff6ff;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 800;
+            text-transform: uppercase;
         }
 
-        .organization-info {
-            color: #777;
-            font-size: 14px;
+        .org-name {
+            font-size: 17px;
+            font-weight: 700;
+            color: #0f172a;
+            word-break: break-word;
         }
 
-        .select-button {
-            background: #222;
-            color: white;
-            padding: 10px 18px;
+        .org-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .org-type-pill {
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .org-code-pill {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            padding: 3px 9px;
             border-radius: 6px;
-            text-decoration: none;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 11px;
+            font-weight: 700;
         }
 
-        .select-button:hover {
-            background: #444;
+        .current-badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #ecfdf5;
+            color: #059669;
+            border: 1px solid #a7f3d0;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
         }
 
-        .create-button {
-            display: block;
-            width: fit-content;
-            margin: 30px auto;
-            background: #222;
-            color: white;
-            padding: 12px 22px;
-            border-radius: 6px;
-            text-decoration: none;
+        .org-card-footer {
+            padding-top: 14px;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
         }
 
-        .empty {
-            background: white;
-            padding: 30px;
-            text-align: center;
-            color: #777;
-            border-radius: 10px;
+        .org-id-note {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .count-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px) {
+            .org-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
 
 <body>
 
-    <div class="container">
+    <div class="app-shell">
 
-        <h1>Organizations</h1>
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
 
-        <p class="subtitle">
-            Select an organization to continue
-        </p>
-
-        {% for organization in organizations %}
-
-        <div class="organization-card">
-
-            <div>
-                <div class="organization-name">
-                    {{ organization[1] }}
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12a10 10 0 0 1 10-10"/>
+                        <path d="M6 12a6 6 0 0 1 6-6"/>
+                        <path d="M10 12a2 2 0 0 1 2-2"/>
+                        <circle cx="12" cy="12" r="1"/>
+                        <path d="M22 12a10 10 0 0 1-10 10"/>
+                        <path d="M18 12a6 6 0 0 1-6 6"/>
+                    </svg>
                 </div>
 
-                <div class="organization-info">
-                    {{ organization[2] }} • {{ organization[3] }}
+                <div>
+                    <div class="brand-name">ATTENDX</div>
+                    <div class="brand-subtitle">Smart Attendance</div>
                 </div>
             </div>
 
-            <a href="/organization/{{ organization[0] }}" class="select-button">
-                SELECT
-            </a>
+            <div class="menu-title">WORKSPACE</div>
 
-        </div>
+            <nav class="sidebar-menu">
 
-        {% else %}
+                <a href="{% if session.get('organization_id') %}/organization/{{ session.get('organization_id') }}{% else %}/organizations{% endif %}" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="14" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                        </svg>
+                    </span>
+                    <span>Overview</span>
+                </a>
 
-        <div class="empty">
-            No organizations found.
-        </div>
+                <a href="/register" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </span>
+                    <span>People</span>
+                </a>
 
-        {% endfor %}
+                <a href="/classes" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                        </svg>
+                    </span>
+                    <span>Classes</span>
+                </a>
 
-        <a href="/organization" class="create-button">
-            + Create New Organization
-        </a>
+                <a href="/subjects" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                        </svg>
+                    </span>
+                    <span>Subjects</span>
+                </a>
+
+                <a href="/teachers" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </span>
+                    <span>Teachers</span>
+                </a>
+
+                <a href="/rfid-devices" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="4" width="16" height="16" rx="2"/>
+                            <rect x="9" y="9" width="6" height="6"/>
+                            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+                        </svg>
+                    </span>
+                    <span>RFID Devices</span>
+                </a>
+
+                <a href="/attendance" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                    </span>
+                    <span>Sessions</span>
+                </a>
+
+                <a href="/scan-page" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                            <line x1="7" y1="12" x2="17" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Scan RFID</span>
+                </a>
+
+                <a href="/reports" class="menu-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="20" x2="18" y2="10"/>
+                            <line x1="12" y1="20" x2="12" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="14"/>
+                        </svg>
+                    </span>
+                    <span>Reports</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <a href="/organizations" class="menu-item active">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21h18"/>
+                            <path d="M5 21V7l8-4v18"/>
+                            <path d="M19 21V11l-6-4"/>
+                            <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+                        </svg>
+                    </span>
+                    <span>Organizations</span>
+                </a>
+
+                <a href="/logout" class="menu-item logout-item">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </span>
+                    <span>Logout</span>
+                </a>
+
+            </div>
+
+        </aside>
+
+        <!-- MAIN AREA -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <div class="page-label">WORKSPACE SWITCHER</div>
+                    <h1>Organizations</h1>
+                </div>
+
+                <div class="topbar-right">
+                    <a href="/organization" class="primary-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        <span>New Organization</span>
+                    </a>
+                </div>
+            </header>
+
+            <section class="dashboard-content">
+
+                <div class="form-card">
+                    <div class="card-header" style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px;">
+                        <div>
+                            <p class="eyebrow">AVAILABLE WORKSPACES</p>
+                            <h2>Select Organization</h2>
+                            <p>Open your active organization workspace or register a new one.</p>
+                        </div>
+                        <span class="count-pill">{{ organizations | length }} Organization{% if organizations | length != 1 %}s{% endif %}</span>
+                    </div>
+
+                    {% if organizations %}
+                        <div class="org-grid">
+                            {% for organization in organizations %}
+                                <article class="org-card {% if session.get('organization_id') == organization[0] %}current-org{% endif %}">
+                                    <div class="org-card-top">
+                                        <div class="org-identity">
+                                            <div class="org-avatar">{{ organization[1][:1] }}</div>
+                                            <div>
+                                                <div class="org-name">{{ organization[1] }}</div>
+                                                <div class="org-meta">
+                                                    <span class="org-type-pill">{{ organization[2] }}</span>
+                                                    <span class="org-code-pill">{{ organization[3] }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {% if session.get('organization_id') == organization[0] %}
+                                            <span class="current-badge">Active</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="org-card-footer">
+                                        <span class="org-id-note">Workspace ID #{{ organization[0] }}</span>
+                                        <a href="/organization/{{ organization[0] }}" class="btn-primary" style="height: 38px; padding: 0 16px; font-size: 13px;">
+                                            Open Dashboard &rarr;
+                                        </a>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 21h18"/>
+                                    <path d="M5 21V7l8-4v18"/>
+                                    <path d="M19 21V11l-6-4"/>
+                                </svg>
+                            </div>
+                            <h4>No organizations found</h4>
+                            <p>Create your first organization workspace to start tracking RFID attendance.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+            </section>
+
+        </main>
 
     </div>
 
 </body>
+
 </html>
+
 
