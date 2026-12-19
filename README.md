@@ -40,8 +40,8 @@ A real-time, multi-organization RFID attendance system built with **ESP32**, **M
 
 ### 1. Run the Flask Backend Locally
 ```bash
-git clone https://github.com/sohelalam200723-commits/attendx-rfid-attendance.git
-cd attendx-rfid-attendance
+git clone https://github.com/sohelalam200723-commits/RFID-attendence-sytem.git
+cd RFID-attendence-sytem
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
