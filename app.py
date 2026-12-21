@@ -25,9 +25,7 @@ init_db()
 seed_demo_data()
 
 
-# =========================
 # HOME PAGE
-# =========================
 @app.route("/")
 @login_required
 def home():
@@ -234,7 +232,6 @@ def organization():
     return render_template("organization.html")
 
 
-# =========================
 
 # ORGANIZATION LIST
 @app.route("/organizations")
@@ -382,7 +379,6 @@ def select_organization(organization_id):
     )
 
 # STUDENT REGISTRATION
-# =========================
 @app.route("/register", methods=["GET"])
 @login_required
 def register_page():
@@ -473,9 +469,7 @@ def register():
     return "Student registered successfully!"
 
 
-# =========================
 # VIEW STUDENTS
-# =========================
 @app.route("/students")
 @login_required
 def students():
@@ -496,9 +490,7 @@ def students():
     return render_template("students.html", students=students)
 
 
-# =========================
 # RFID SCAN + ATTENDANCE
-# =========================
 @app.route("/scan")
 @login_required
 def scan():
@@ -634,9 +626,7 @@ def api_heartbeat():
 
     finally:
         connection.close()
-# =========================
 # RFID API SCAN
-# =========================
 @app.route("/api/scan", methods=["POST"])
 def api_scan():
     data = request.get_json(silent=True)
@@ -853,7 +843,6 @@ def finalize_attendance(session_id):
         connection.close()
 
 # VIEW ATTENDANCE
-# =========================
 @app.route("/attendance")
 @login_required
 def attendance():
@@ -978,7 +967,6 @@ def reports():
 
 
 
-# =========================
 
 
 @app.route("/rfid-devices", methods=["GET"])
@@ -1190,7 +1178,6 @@ def rotate_rfid_device_secret(device_id):
         connection.close()
 # SCAN PAGE
 
-# =========================
 @app.route('/scan-page')
 @login_required
 def scan_page():

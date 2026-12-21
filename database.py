@@ -1,4 +1,4 @@
-﻿import sqlite3
+import sqlite3
 
 DATABASE = "attendance.db"
 
@@ -16,10 +16,8 @@ def init_db():
     connection = get_connection()
     cursor = connection.cursor()
 
-    # =========================================================
     # 1. ORGANIZATIONS
     # College / School / Office / Coaching / Institute
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS organizations (
@@ -35,10 +33,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 2. ACADEMIC SESSIONS
     # Example: 2026-27, Semester 3
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS academic_sessions (
@@ -57,10 +53,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 3. PROGRAMS
     # Example: BE EXTC, Computer Engineering, BBA
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS programs (
@@ -79,10 +73,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 4. CLASS GROUPS
     # Example: SE EXTC A, Class 10 A, Coaching Batch
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS class_groups (
@@ -109,10 +101,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 5. BATCHES
     # Mainly useful for practical / coaching batches
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS batches (
@@ -130,10 +120,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 6. STUDENTS / MEMBERS
     # Person who will mark attendance using RFID
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS students (
@@ -165,10 +153,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 7. SUBJECTS
     # Example: DSD, EDLC, Mathematics, Physics
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS subjects (
@@ -187,9 +173,7 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 8. TEACHERS / FACULTY
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS teachers (
@@ -209,10 +193,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 9. TIMETABLE ENTRIES
     # Recurring weekly schedule
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS timetable_entries (
@@ -254,10 +236,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 10. ATTENDANCE SESSIONS
     # Actual class that happened on a particular date
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS attendance_sessions (
@@ -304,10 +284,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 11. ATTENDANCE RECORDS
     # One student's attendance for one particular session
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS attendance_records (
@@ -332,10 +310,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 12. USERS
     # Admin / Teacher / Staff login accounts
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS users (
@@ -359,10 +335,8 @@ def init_db():
         )
     """)
 
-    # =========================================================
     # 13. RFID DEVICES
     # Future ESP32 + RFID readers
-    # =========================================================
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS rfid_devices (
@@ -381,7 +355,6 @@ def init_db():
         )
     """)
 
-        # =========================================================
     # RFID DEVICE AUTHENTICATION MIGRATION
     cursor.execute("PRAGMA table_info(rfid_devices)")
     device_columns = {row[1] for row in cursor.fetchall()}
@@ -392,7 +365,6 @@ def init_db():
 
     # INDEXES
     # Make searches faster as data grows
-    # =========================================================
 
     cursor.execute("""
         CREATE INDEX IF NOT EXISTS idx_students_rfid
