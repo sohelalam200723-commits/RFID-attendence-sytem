@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -603,6 +603,202 @@
         }
     </script>
 
+
+<!-- AX_REPORTS_START -->
+<style>
+  #axReportsToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 14px 0;
+  }
+  .ax-rep-meta {
+    font-size: 12.5px;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ax-rep-on-dark .ax-rep-meta {
+    color: #94a3b8;
+  }
+  .ax-rep-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .ax-rep-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    font-family: inherit;
+  }
+  .ax-rep-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  .ax-rep-btn-primary {
+    background: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  }
+  .ax-rep-btn-primary:hover {
+    background: #1d4ed8;
+    transform: translateY(-1px);
+  }
+  .ax-rep-btn-secondary {
+    background: #ffffff;
+    color: #1e293b;
+    border-color: #cbd5e1;
+  }
+  .ax-rep-btn-secondary:hover {
+    background: #f1f5f9;
+  }
+  .ax-rep-on-dark .ax-rep-btn-secondary {
+    background: rgba(148, 163, 184, 0.14);
+    color: #e2e8f0;
+    border-color: rgba(148, 163, 184, 0.30);
+  }
+  .ax-rep-on-dark .ax-rep-btn-secondary:hover {
+    background: rgba(148, 163, 184, 0.24);
+  }
+  @media print {
+    .sidebar, #axReportsToolbar {
+      display: none !important;
+    }
+    .app-shell {
+      display: block !important;
+    }
+    body, .table-wrap, .data-table {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      box-shadow: none !important;
+    }
+  }
+</style>
+<script>
+  (function () {
+    function parseRgb(str) {
+      var m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/.exec(str || "");
+      if (!m) return null;
+      var a = m[4] === undefined ? 1 : parseFloat(m[4]);
+      if (a === 0) return null;
+      return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)];
+    }
+
+    function isDarkSurface(el) {
+      var cur = el;
+      while (cur && cur.nodeType === 1) {
+        var rgb = parseRgb(window.getComputedStyle(cur).backgroundColor);
+        if (rgb) {
+          var lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+          return lum < 140;
+        }
+        cur = cur.parentElement;
+      }
+      return false;
+    }
+
+    function formatUtcToIst(raw) {
+      var s = String(raw || "").trim();
+      var iso = "";
+      if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) {
+        iso = s.replace(" ", "T") + "Z";
+      } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(s)) {
+        iso = s + "Z";
+      } else {
+        return null;
+      }
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return null;
+      var dateStr = new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric"
+      }).format(d);
+      var timeStr = new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true
+      }).format(d).toUpperCase();
+      return dateStr + " \u2022 " + timeStr;
+    }
+
+    function initReportsEnhancements() {
+      var anchor = document.querySelector(".table-wrap")
+        || document.querySelector(".data-table")
+        || document.querySelector("main table, .app-shell > :not(.sidebar) table");
+
+      var toolbar = document.createElement("div");
+      toolbar.id = "axReportsToolbar";
+      toolbar.innerHTML =
+        '<span class="ax-rep-meta">Timestamps shown in IST (UTC+5:30)</span>' +
+        '<div class="ax-rep-actions">' +
+        '  <button type="button" class="ax-rep-btn ax-rep-btn-secondary" id="axPrintBtn">' +
+        '    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '      <polyline points="6 9 6 2 18 2 18 9"/>' +
+        '      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>' +
+        '      <rect x="6" y="14" width="12" height="8"/>' +
+        '    </svg>' +
+        '    <span>Print</span>' +
+        '  </button>' +
+        '  <a href="/reports/export" class="ax-rep-btn ax-rep-btn-primary" id="axExportCsvBtn">' +
+        '    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>' +
+        '      <polyline points="7 10 12 15 17 10"/>' +
+        '      <line x1="12" y1="15" x2="12" y2="3"/>' +
+        '    </svg>' +
+        '    <span>Export CSV</span>' +
+        '  </a>' +
+        '</div>';
+
+      if (anchor && anchor.parentNode) {
+        anchor.parentNode.insertBefore(toolbar, anchor);
+      } else {
+        var host = document.querySelector("main, .main-content, .content, .app-shell > :not(.sidebar)") || document.body;
+        host.insertBefore(toolbar, host.firstChild);
+      }
+
+      if (isDarkSurface(toolbar.parentElement)) {
+        toolbar.classList.add("ax-rep-on-dark");
+      }
+
+      var printBtn = document.getElementById("axPrintBtn");
+      if (printBtn) {
+        printBtn.addEventListener("click", function () { window.print(); });
+      }
+
+      var table = document.querySelector(".data-table")
+        || document.querySelector("main table, .app-shell > :not(.sidebar) table");
+      if (table) {
+        table.querySelectorAll("tbody td").forEach(function (td) {
+          var raw = (td.textContent || "").trim();
+          var ist = formatUtcToIst(raw);
+          if (ist) {
+            td.textContent = ist;
+            td.title = "UTC: " + raw;
+          }
+        });
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initReportsEnhancements);
+    } else {
+      initReportsEnhancements();
+    }
+  })();
+</script>
+<!-- AX_REPORTS_END -->
 </body>
 
 </html>

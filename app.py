@@ -502,111 +502,78 @@ def students():
 @app.route("/scan")
 @login_required
 def scan():
+    rfid_uid = (request.args.get("rfid_uid") or "").strip()
+    session_id_raw = (request.args.get("session_id") or "").strip()
 
-    # Get RFID UID and Session ID
-    rfid_uid = request.args.get("rfid_uid")
-    session_id = request.args.get("session_id")
+    if not rfid_uid or not session_id_raw:
+        return "RFID UID and Session ID are required!", 400
 
-    # Check required information
-    if not rfid_uid or not session_id:
-        return "RFID UID and Session ID are required!"
+    try:
+        session_id = int(session_id_raw)
+    except ValueError:
+        return "Invalid Session ID!", 400
 
     connection = sqlite3.connect("attendance.db")
     cursor = connection.cursor()
+    try:
+        cursor.execute("""
+            SELECT id, name, class_group_id, batch_id, status, rfid_uid
+            FROM students
+            WHERE UPPER(rfid_uid) = UPPER(?)
+            AND organization_id = ?
+        """, (rfid_uid, session["organization_id"]))
+        student = cursor.fetchone()
 
-    # ---------------------------------
-    # STEP 1: Find student using RFID
-    # ---------------------------------
-    cursor.execute("""
-        SELECT id, name, class_group_id, batch_id
-        FROM students
-        WHERE rfid_uid = ?
-        AND organization_id = ?
-    """, (rfid_uid, session["organization_id"]))
+        if student is None:
+            return "RFID not registered!", 404
 
-    student = cursor.fetchone()
+        student_id, student_name, student_class_group_id, student_batch_id, student_status, canonical_uid = student
+        if student_status != "Active":
+            return "Student account is not active!", 403
 
-    # RFID not registered
-    if student is None:
+        cursor.execute("""
+            SELECT id, subject_id, class_group_id, batch_id, status
+            FROM attendance_sessions
+            WHERE id = ?
+            AND organization_id = ?
+        """, (session_id, session["organization_id"]))
+        attendance_session = cursor.fetchone()
+
+        if attendance_session is None:
+            return "Attendance session not found!", 404
+
+        _, _, session_class_group_id, session_batch_id, session_status = attendance_session
+        if session_status == "Finalized":
+            return "Attendance session is already finalized!", 409
+
+        if student_class_group_id != session_class_group_id or student_batch_id != session_batch_id:
+            return "Student is not assigned to this class or batch!", 400
+
+        cursor.execute("""
+            SELECT id FROM attendance_records
+            WHERE session_id = ? AND student_id = ?
+        """, (session_id, student_id))
+        if cursor.fetchone():
+            return f"Attendance already marked for {student_name}!", 409
+
+        cursor.execute("""
+            INSERT INTO attendance_records
+            (session_id, student_id, rfid_uid, status, marked_by)
+            VALUES (?, ?, ?, ?, ?)
+        """, (session_id, student_id, canonical_uid, "Present", "RFID"))
+        connection.commit()
+        return f"Attendance marked for {student_name}!"
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        return "Attendance already recorded!", 409
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Manual RFID scan failed")
+        return "Scan failed. Check server logs.", 500
+    finally:
         connection.close()
-        return "RFID not registered!"
 
-    student_id = student[0]
-    student_name = student[1]
-    student_class_group_id = student[2]
-    student_batch_id = student[3]
 
-    # ---------------------------------
-    # STEP 2: Check attendance session
-    # ---------------------------------
-    cursor.execute("""
-        SELECT id, subject_id, class_group_id, batch_id
-        FROM attendance_sessions
-        WHERE id = ?
-        AND organization_id = ?
-    """, (session_id, session["organization_id"]))
-
-    attendance_session = cursor.fetchone()
-
-    if attendance_session is None:
-        connection.close()
-        return "Attendance session not found!"
-
-    # ---------------------------------
-    # ---------------------------------
-    # STEP 3: Validate student class and batch
-    # ---------------------------------
-    session_class_group_id = attendance_session[2]
-    session_batch_id = attendance_session[3]
-
-    if student_class_group_id != session_class_group_id or student_batch_id != session_batch_id:
-        connection.close()
-        return "Student is not assigned to this class or batch!", 400
-
-    # STEP 3: Check duplicate attendance
-    # ---------------------------------
-    cursor.execute("""
-        SELECT id
-        FROM attendance_records
-        WHERE session_id = ?
-        AND student_id = ?
-    """, (session_id, student_id))
-
-    existing_record = cursor.fetchone()
-
-    if existing_record:
-        connection.close()
-        return f"Attendance already marked for {student_name}!"
-
-    # ---------------------------------
-    # STEP 4: Mark attendance
-    # ---------------------------------
-    cursor.execute("""
-        INSERT INTO attendance_records
-        (
-            session_id,
-            student_id,
-            rfid_uid,
-            status,
-            marked_by
-        )
-        VALUES (?, ?, ?, ?, ?)
-    """, (
-        session_id,
-        student_id,
-        rfid_uid,
-        "Present",
-        "RFID"
-    ))
-
-    connection.commit()
-    connection.close()
-
-    return f"Attendance marked for {student_name}!"
-
-# =========================
-# RFID DEVICE HEARTBEAT
-# =========================
 @app.route("/api/heartbeat", methods=["POST"])
 def api_heartbeat():
     data = request.get_json(silent=True) or {}
@@ -672,149 +639,154 @@ def api_heartbeat():
 # =========================
 @app.route("/api/scan", methods=["POST"])
 def api_scan():
-
     data = request.get_json(silent=True)
-
-    if not data:
+    if not isinstance(data, dict):
         return jsonify({
             "success": False,
-            "message": "JSON data is required!"
+            "message": "JSON object is required!"
         }), 400
 
     device_uid = data.get("device_uid")
     device_secret = data.get("device_secret")
     rfid_uid = data.get("rfid_uid")
-    session_id = data.get("session_id")
+    session_id_raw = data.get("session_id")
 
-    if not device_uid or not device_secret or not rfid_uid or not session_id:
+    if (
+        not isinstance(device_uid, str) or not device_uid.strip()
+        or not isinstance(device_secret, str) or not device_secret
+        or not isinstance(rfid_uid, str) or not rfid_uid.strip()
+        or session_id_raw is None or isinstance(session_id_raw, bool)
+    ):
         return jsonify({
             "success": False,
             "message": "Device UID, device secret, RFID UID and Session ID are required!"
         }), 400
 
+    device_uid = device_uid.strip()
+    rfid_uid = rfid_uid.strip()
+    try:
+        session_id = int(session_id_raw)
+    except (TypeError, ValueError):
+        return jsonify({
+            "success": False,
+            "message": "Session ID must be a valid integer!"
+        }), 400
+
     provided_hash = hashlib.sha256(device_secret.encode("utf-8")).hexdigest()
     connection = sqlite3.connect("attendance.db")
     cursor = connection.cursor()
+    try:
+        cursor.execute("""
+            SELECT organization_id, device_secret_hash
+            FROM rfid_devices
+            WHERE device_uid = ? AND status = 'Active'
+        """, (device_uid,))
+        device = cursor.fetchone()
 
-    cursor.execute("""
-        SELECT organization_id, device_secret_hash
-        FROM rfid_devices
-        WHERE device_uid = ? AND status = ?
-    """, (device_uid, "Active"))
+        if (
+            device is None
+            or not device[1]
+            or not hmac.compare_digest(provided_hash, device[1])
+        ):
+            return jsonify({
+                "success": False,
+                "message": "Invalid device credentials!"
+            }), 403
 
-    device = cursor.fetchone()
+        organization_id = device[0]
 
-    if (
-        device is None
-        or not device[1]
-        or not hmac.compare_digest(provided_hash, device[1])
-    ):
-        connection.close()
+        cursor.execute("""
+            SELECT id, name, class_group_id, batch_id, status, rfid_uid
+            FROM students
+            WHERE UPPER(rfid_uid) = UPPER(?)
+            AND organization_id = ?
+        """, (rfid_uid, organization_id))
+        student = cursor.fetchone()
+
+        if student is None:
+            return jsonify({
+                "success": False,
+                "message": "RFID not registered!"
+            }), 404
+
+        student_id, student_name, student_class_group_id, student_batch_id, student_status, canonical_uid = student
+        if student_status != "Active":
+            return jsonify({
+                "success": False,
+                "message": "Student account is not active!"
+            }), 403
+
+        cursor.execute("""
+            SELECT id, class_group_id, batch_id, status
+            FROM attendance_sessions
+            WHERE id = ?
+            AND organization_id = ?
+        """, (session_id, organization_id))
+        attendance_session = cursor.fetchone()
+
+        if attendance_session is None:
+            return jsonify({
+                "success": False,
+                "message": "Attendance session not found!"
+            }), 404
+
+        _, session_class_group_id, session_batch_id, session_status = attendance_session
+        if session_status == "Finalized":
+            return jsonify({
+                "success": False,
+                "message": "Attendance session is already finalized!"
+            }), 409
+
+        if (
+            student_class_group_id != session_class_group_id
+            or student_batch_id != session_batch_id
+        ):
+            return jsonify({
+                "success": False,
+                "message": "Student is not assigned to this class or batch!"
+            }), 400
+
+        cursor.execute("""
+            SELECT id FROM attendance_records
+            WHERE session_id = ? AND student_id = ?
+        """, (session_id, student_id))
+        if cursor.fetchone():
+            return jsonify({
+                "success": False,
+                "message": f"Attendance already marked for {student_name}!"
+            }), 409
+
+        cursor.execute("""
+            INSERT INTO attendance_records
+            (session_id, student_id, rfid_uid, status, marked_by)
+            VALUES (?, ?, ?, ?, ?)
+        """, (session_id, student_id, canonical_uid, "Present", "ESP32-RFID"))
+        connection.commit()
+
+        return jsonify({
+            "success": True,
+            "message": f"Attendance marked for {student_name}!",
+            "student_name": student_name,
+            "rfid_uid": canonical_uid,
+            "session_id": session_id
+        }), 201
+    except sqlite3.IntegrityError:
+        connection.rollback()
         return jsonify({
             "success": False,
-            "message": "Invalid device credentials!"
-        }), 403
-
-    organization_id = device[0]
-
-    cursor.execute("""
-        SELECT id, name, class_group_id, batch_id
-        FROM students
-        WHERE rfid_uid = ?
-        AND organization_id = ?
-    """, (rfid_uid, organization_id))
-
-    student = cursor.fetchone()
-
-    if student is None:
-        connection.close()
-        return jsonify({
-            "success": False,
-            "message": "RFID not registered!"
-        }), 404
-
-    student_id = student[0]
-    student_name = student[1]
-    student_class_group_id = student[2]
-    student_batch_id = student[3]
-
-    cursor.execute("""
-        SELECT id, class_group_id, batch_id
-        FROM attendance_sessions
-        WHERE id = ?
-        AND organization_id = ?
-    """, (session_id, organization_id))
-
-    attendance_session = cursor.fetchone()
-
-    if attendance_session is None:
-        connection.close()
-        return jsonify({
-            "success": False,
-            "message": "Attendance session not found!"
-        }), 404
-
-    session_class_group_id = attendance_session[1]
-    session_batch_id = attendance_session[2]
-
-    if (
-        student_class_group_id != session_class_group_id
-        or student_batch_id != session_batch_id
-    ):
-        connection.close()
-        return jsonify({
-            "success": False,
-            "message": "Student is not assigned to this class or batch!"
-        }), 400
-
-    cursor.execute("""
-        SELECT id
-        FROM attendance_records
-        WHERE session_id = ?
-        AND student_id = ?
-    """, (session_id, student_id))
-
-    existing_record = cursor.fetchone()
-
-    if existing_record:
-        connection.close()
-        return jsonify({
-            "success": False,
-            "message": f"Attendance already marked for {student_name}!"
+            "message": "Attendance already recorded!"
         }), 409
+    except Exception:
+        connection.rollback()
+        app.logger.exception("ESP32 API scan failed")
+        return jsonify({
+            "success": False,
+            "message": "Scan failed due to server error!"
+        }), 500
+    finally:
+        connection.close()
 
-    cursor.execute("""
-        INSERT INTO attendance_records
-        (
-            session_id,
-            student_id,
-            rfid_uid,
-            status,
-            marked_by
-        )
-        VALUES (?, ?, ?, ?, ?)
-    """, (
-        session_id,
-        student_id,
-        rfid_uid,
-        "Present",
-        "ESP32-RFID"
-    ))
 
-    connection.commit()
-    connection.close()
-
-    return jsonify({
-        "success": True,
-        "message": f"Attendance marked for {student_name}!",
-        "student_name": student_name,
-        "rfid_uid": rfid_uid,
-        "session_id": session_id
-    }), 201
-
-# =========================
-# FINALIZE ATTENDANCE
-# =========================
 @app.route("/finalize-attendance/<int:session_id>", methods=["POST"])
 @login_required
 def finalize_attendance(session_id):
@@ -1220,6 +1192,7 @@ def rotate_rfid_device_secret(device_id):
 
 # =========================
 @app.route('/scan-page')
+@login_required
 def scan_page():
     return render_template('scan.html')
 
@@ -1667,6 +1640,195 @@ def wrap_plain_text_responses(response):
     except Exception:
         pass
     return response
+
+
+@app.route("/api/dashboard-summary", methods=["GET"])
+@login_required
+def api_dashboard_summary():
+    organization_id = session.get("organization_id")
+    if not organization_id:
+        return jsonify({"success": False, "message": "Organization session missing."}), 401
+
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+    try:
+        cursor.execute("SELECT COUNT(*) FROM students WHERE organization_id = ?", (organization_id,))
+        people_count = cursor.fetchone()[0]
+
+        cursor.execute("""
+            SELECT COUNT(DISTINCT attendance_records.student_id)
+            FROM attendance_records
+            JOIN attendance_sessions
+                ON attendance_records.session_id = attendance_sessions.id
+            WHERE attendance_sessions.organization_id = ?
+            AND attendance_sessions.session_date = date('now', 'localtime')
+            AND attendance_records.status = 'Present'
+        """, (organization_id,))
+        present_count = cursor.fetchone()[0]
+
+        cursor.execute("""
+            SELECT COUNT(*) FROM attendance_sessions
+            WHERE organization_id = ?
+            AND session_date = date('now', 'localtime')
+        """, (organization_id,))
+        session_count = cursor.fetchone()[0]
+
+        cursor.execute("SELECT COUNT(*) FROM rfid_devices WHERE organization_id = ?", (organization_id,))
+        device_count = cursor.fetchone()[0]
+
+        cursor.execute("""
+            SELECT
+                attendance_sessions.id,
+                subjects.name,
+                attendance_sessions.start_time,
+                attendance_sessions.end_time,
+                attendance_sessions.session_type,
+                attendance_sessions.room,
+                attendance_sessions.status
+            FROM attendance_sessions
+            JOIN subjects
+                ON attendance_sessions.subject_id = subjects.id
+                AND subjects.organization_id = attendance_sessions.organization_id
+            WHERE attendance_sessions.organization_id = ?
+            AND attendance_sessions.session_date = date('now', 'localtime')
+            ORDER BY attendance_sessions.start_time
+        """, (organization_id,))
+        today_sessions = [
+            {
+                "id": r[0],
+                "subject": r[1],
+                "start_time": r[2] or "",
+                "end_time": r[3] or "",
+                "session_type": r[4] or "",
+                "room": r[5] or "",
+                "status": r[6] or "Scheduled",
+            }
+            for r in cursor.fetchall()
+        ]
+
+        cursor.execute("""
+            SELECT
+                attendance_records.id,
+                students.name,
+                attendance_records.rfid_uid,
+                subjects.name,
+                attendance_records.status,
+                attendance_records.marked_at,
+                attendance_sessions.session_type
+            FROM attendance_records
+            JOIN attendance_sessions
+                ON attendance_records.session_id = attendance_sessions.id
+            JOIN students
+                ON attendance_records.student_id = students.id
+                AND students.organization_id = attendance_sessions.organization_id
+            JOIN subjects
+                ON attendance_sessions.subject_id = subjects.id
+                AND subjects.organization_id = attendance_sessions.organization_id
+            WHERE attendance_sessions.organization_id = ?
+            ORDER BY attendance_records.marked_at DESC, attendance_records.id DESC
+            LIMIT 5
+        """, (organization_id,))
+        recent_activity = [
+            {
+                "id": r[0],
+                "student_name": r[1] or "",
+                "rfid_uid": r[2] or "",
+                "subject": r[3] or "",
+                "status": r[4] or "Marked",
+                "marked_at": r[5] or "",
+                "session_type": r[6] or "",
+            }
+            for r in cursor.fetchall()
+        ]
+
+        pct = round((present_count / people_count) * 100, 1) if people_count else 0.0
+        return jsonify({
+            "success": True,
+            "people": people_count,
+            "present": present_count,
+            "sessions": session_count,
+            "devices": device_count,
+            "pct": pct,
+            "today_sessions": today_sessions,
+            "recent_activity": recent_activity,
+        })
+    except Exception:
+        app.logger.exception("Dashboard summary API failed")
+        return jsonify({"success": False, "message": "Unable to load summary."}), 500
+    finally:
+        connection.close()
+
+
+@app.route("/reports/export", methods=["GET"])
+@login_required
+def export_reports_csv():
+    import csv
+    import io
+    from datetime import datetime, timedelta
+    from flask import Response
+
+    def _safe_csv(val):
+        text = "" if val is None else str(val)
+        return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+    def _utc_to_ist(ts):
+        if not ts:
+            return ""
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
+            try:
+                return (datetime.strptime(ts, fmt) + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d %H:%M:%S")
+            except ValueError:
+                continue
+        return ts
+
+    organization_id = session["organization_id"]
+    connection = sqlite3.connect("attendance.db")
+    cursor = connection.cursor()
+    try:
+        cursor.execute("""
+            SELECT
+                attendance_sessions.session_date,
+                students.name,
+                students.roll_number,
+                students.rfid_uid,
+                subjects.name,
+                attendance_sessions.session_type,
+                attendance_records.status,
+                attendance_records.marked_at,
+                attendance_records.marked_by
+            FROM attendance_records
+            JOIN attendance_sessions
+                ON attendance_records.session_id = attendance_sessions.id
+            JOIN students
+                ON attendance_records.student_id = students.id
+                AND students.organization_id = attendance_sessions.organization_id
+            JOIN subjects
+                ON attendance_sessions.subject_id = subjects.id
+                AND subjects.organization_id = attendance_sessions.organization_id
+            WHERE attendance_sessions.organization_id = ?
+            ORDER BY attendance_records.marked_at DESC, attendance_records.id DESC
+        """, (organization_id,))
+        rows = cursor.fetchall()
+    finally:
+        connection.close()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["Session Date", "Student Name", "Roll Number", "RFID UID", "Subject", "Session Type", "Status", "Marked At (IST)", "Marked By"])
+    for r in rows:
+        writer.writerow([
+            _safe_csv(r[0]), _safe_csv(r[1]), _safe_csv(r[2]), _safe_csv(r[3]),
+            _safe_csv(r[4]), _safe_csv(r[5]), _safe_csv(r[6]), _safe_csv(_utc_to_ist(r[7])),
+            _safe_csv(r[8]),
+        ])
+
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="attendx-reports.csv"'},
+    )
+
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

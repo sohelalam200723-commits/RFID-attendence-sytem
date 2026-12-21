@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -622,6 +622,395 @@
         }
     </script>
 
+
+<!-- AX_DEVICES_LIVE_START -->
+<style>
+  #axDevMonitor {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 11px 15px;
+    margin: 0 0 14px 0;
+    border-radius: 12px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-size: 13px;
+  }
+  #axDevMonitor.ax-on-dark {
+    border-color: rgba(148, 163, 184, 0.25);
+    background: rgba(15, 23, 42, 0.72);
+    color: #e2e8f0;
+  }
+  .ax-dev-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .ax-dev-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: #94a3b8;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .ax-dev-dot.online {
+    background: #10b981;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
+    animation: axDevPulse 1.8s infinite;
+  }
+  .ax-dev-dot.offline {
+    background: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+  }
+  @keyframes axDevPulse {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+    70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  }
+  .ax-dev-sync {
+    font-size: 12px;
+    color: #64748b;
+  }
+  #axDevMonitor.ax-on-dark .ax-dev-sync {
+    color: #94a3b8;
+  }
+  .ax-dev-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .ax-dev-pill.online {
+    background: rgba(16, 185, 129, 0.14);
+    color: #047857;
+    border-color: rgba(16, 185, 129, 0.38);
+  }
+  .ax-dev-pill.offline {
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.38);
+  }
+  .ax-dev-pill.inactive {
+    background: rgba(148, 163, 184, 0.16);
+    color: #475569;
+    border-color: rgba(148, 163, 184, 0.35);
+  }
+  .ax-on-dark .ax-dev-pill.online {
+    color: #34d399;
+  }
+  .ax-on-dark .ax-dev-pill.offline {
+    color: #fcd34d;
+  }
+  .ax-on-dark .ax-dev-pill.inactive {
+    color: #cbd5e1;
+  }
+  .ax-dev-pill .mini-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .ax-dev-inline-strip {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 12px;
+  }
+  .ax-dev-seen-note {
+    color: #64748b;
+    font-size: 11.5px;
+  }
+  .ax-on-dark .ax-dev-seen-note {
+    color: #94a3b8;
+  }
+</style>
+<script>
+  (function () {
+    var inFlight = false;
+    var lastDevices = [];
+    var darkMode = false;
+
+    function parseRgb(str) {
+      var m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/.exec(str || "");
+      if (!m) return null;
+      var a = m[4] === undefined ? 1 : parseFloat(m[4]);
+      if (a === 0) return null;
+      return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)];
+    }
+
+    function isDarkSurface(el) {
+      var cur = el;
+      while (cur && cur.nodeType === 1) {
+        var rgb = parseRgb(window.getComputedStyle(cur).backgroundColor);
+        if (rgb) {
+          var lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+          return lum < 140;
+        }
+        cur = cur.parentElement;
+      }
+      return false;
+    }
+
+    function escRe(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function hasUidToken(text, uid) {
+      if (!uid) return false;
+      var rx = new RegExp("(^|[^A-Za-z0-9_-])" + escRe(uid) + "([^A-Za-z0-9_-]|$)");
+      return rx.test(String(text || ""));
+    }
+
+    function parseUtcTs(ts) {
+      if (!ts) return null;
+      var s = String(ts).trim();
+      if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) {
+        s = s.replace(" ", "T") + "Z";
+      } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(s)) {
+        s = s + "Z";
+      }
+      var d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatSeen(ts) {
+      var d = parseUtcTs(ts);
+      if (!d) return "Never";
+      var diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+      var timeStr = new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true
+      }).format(d).toUpperCase();
+      var rel = "";
+      if (diffSec < 10) rel = "Just now";
+      else if (diffSec < 60) rel = diffSec + "s ago";
+      else if (diffSec < 3600) rel = Math.floor(diffSec / 60) + "m ago";
+      else if (diffSec < 86400) rel = Math.floor(diffSec / 3600) + "h ago";
+      else {
+        var dateStr = new Intl.DateTimeFormat("en-IN", {
+          timeZone: "Asia/Kolkata", day: "numeric", month: "short"
+        }).format(d);
+        return dateStr + " \u2022 " + timeStr;
+      }
+      return rel + " \u2022 " + timeStr;
+    }
+
+    function nowIstClock() {
+      return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true
+      }).format(new Date()).toUpperCase();
+    }
+
+    function getMainHost() {
+      return document.querySelector("main, .main-content, .content, .page-content, .app-shell > :not(.sidebar)") || document.body;
+    }
+
+    function ensureMonitorBar() {
+      var bar = document.getElementById("axDevMonitor");
+      if (bar) return bar;
+      bar = document.createElement("div");
+      bar.id = "axDevMonitor";
+      bar.innerHTML =
+        '<div class="ax-dev-summary">' +
+        '  <span class="ax-dev-dot" id="axDevBarDot"></span>' +
+        '  <span id="axDevBarText">CHECKING SCANNERS...</span>' +
+        '</div>' +
+        '<div class="ax-dev-sync" id="axDevBarSync">Auto-refresh: 2s</div>';
+
+      var host = getMainHost();
+      var anchor = host.querySelector(".table-wrap, table, .device-grid, .devices-grid, .device-list, .devices-list");
+      if (anchor && anchor.parentNode) {
+        anchor.parentNode.insertBefore(bar, anchor);
+      } else {
+        host.insertBefore(bar, host.firstChild);
+      }
+      darkMode = isDarkSurface(bar.parentElement);
+      if (darkMode) bar.classList.add("ax-on-dark");
+      return bar;
+    }
+
+    function makePill(dev) {
+      var pill = document.createElement("span");
+      var isActive = String(dev.status || "").toLowerCase() === "active";
+      var isOnline = !!dev.hardware_connected;
+      var cls = !isActive ? "inactive" : (isOnline ? "online" : "offline");
+      var label = !isActive ? "INACTIVE" : (isOnline ? "LIVE \u2022 ONLINE" : "ACTIVE \u2022 OFFLINE");
+      pill.className = "ax-dev-pill " + cls;
+      pill.title = "DB Status: " + (dev.status || "Unknown") + " | Last seen UTC: " + (dev.last_seen_at || "Never");
+      var dot = document.createElement("span");
+      dot.className = "mini-dot";
+      var txt = document.createElement("span");
+      txt.textContent = label;
+      pill.appendChild(dot);
+      pill.appendChild(txt);
+      return pill;
+    }
+
+    function applyToTables(devices, host) {
+      var matchedUids = {};
+      host.querySelectorAll("table").forEach(function (tbl) {
+        var headers = Array.prototype.map.call(
+          tbl.querySelectorAll("thead th, tr:first-child th"),
+          function (th) { return (th.textContent || "").trim().toLowerCase(); }
+        );
+        var statusIdx = -1;
+        var seenIdx = -1;
+        var uidIdx = -1;
+        headers.forEach(function (h, idx) {
+          if (statusIdx === -1 && h.indexOf("status") !== -1) statusIdx = idx;
+          if (seenIdx === -1 && (h.indexOf("last seen") !== -1 || h.indexOf("heartbeat") !== -1)) seenIdx = idx;
+          if (uidIdx === -1 && (h.indexOf("uid") !== -1 || h.indexOf("device id") !== -1)) uidIdx = idx;
+        });
+
+        tbl.querySelectorAll("tbody tr").forEach(function (tr) {
+          var tds = tr.querySelectorAll("td");
+          if (!tds.length) return;
+          var searchText = (uidIdx !== -1 && tds[uidIdx]) ? tds[uidIdx].textContent : tr.textContent;
+          for (var i = 0; i < devices.length; i++) {
+            var dev = devices[i];
+            if (!hasUidToken(searchText, dev.device_uid)) continue;
+            matchedUids[dev.device_uid] = true;
+            if (darkMode) tr.classList.add("ax-on-dark");
+
+            if (statusIdx !== -1 && tds[statusIdx]) {
+              tds[statusIdx].innerHTML = "";
+              tds[statusIdx].appendChild(makePill(dev));
+            }
+            if (seenIdx !== -1 && tds[seenIdx]) {
+              tds[seenIdx].textContent = formatSeen(dev.last_seen_at);
+              tds[seenIdx].title = dev.last_seen_at ? ("UTC: " + dev.last_seen_at) : "No heartbeat received yet";
+            }
+            if (statusIdx === -1) {
+              var oldStrip = tr.querySelector(".ax-dev-inline-strip");
+              if (oldStrip) oldStrip.remove();
+              var strip = document.createElement("div");
+              strip.className = "ax-dev-inline-strip" + (darkMode ? " ax-on-dark" : "");
+              strip.appendChild(makePill(dev));
+              var note = document.createElement("span");
+              note.className = "ax-dev-seen-note";
+              note.textContent = "Last seen: " + formatSeen(dev.last_seen_at);
+              strip.appendChild(note);
+              (tds[0] || tr).appendChild(strip);
+            }
+            break;
+          }
+        });
+      });
+      return matchedUids;
+    }
+
+    function applyToCardsFallback(devices, matchedUids, host) {
+      devices.forEach(function (dev) {
+        if (matchedUids[dev.device_uid]) return;
+        var candidates = host.querySelectorAll("article, section, li, div");
+        var best = null;
+        var bestLen = Infinity;
+        candidates.forEach(function (el) {
+          if (el.id === "axDevMonitor" || el.closest("#axDevMonitor")) return;
+          if (el.querySelector("table") || el.querySelectorAll("div").length > 8) return;
+          var txt = el.textContent || "";
+          if (hasUidToken(txt, dev.device_uid) && txt.length < bestLen) {
+            best = el;
+            bestLen = txt.length;
+          }
+        });
+        if (!best) return;
+        var oldStrip = best.querySelector('.ax-dev-inline-strip[data-uid="' + CSS.escape(dev.device_uid) + '"]');
+        if (oldStrip) oldStrip.remove();
+        var strip = document.createElement("div");
+        strip.className = "ax-dev-inline-strip" + (isDarkSurface(best) ? " ax-on-dark" : "");
+        strip.setAttribute("data-uid", dev.device_uid);
+        strip.appendChild(makePill(dev));
+        var note = document.createElement("span");
+        note.className = "ax-dev-seen-note";
+        note.textContent = "Last seen: " + formatSeen(dev.last_seen_at);
+        strip.appendChild(note);
+        best.appendChild(strip);
+      });
+    }
+
+    function renderDevices(devices) {
+      ensureMonitorBar();
+      var dot = document.getElementById("axDevBarDot");
+      var txt = document.getElementById("axDevBarText");
+      var sync = document.getElementById("axDevBarSync");
+
+      var total = devices.length;
+      var online = devices.filter(function (d) { return !!d.hardware_connected; }).length;
+      if (dot && txt) {
+        dot.classList.remove("online", "offline");
+        if (total === 0) {
+          txt.textContent = "NO SCANNERS REGISTERED";
+        } else if (online > 0) {
+          dot.classList.add("online");
+          txt.textContent = "LIVE \u2022 " + online + " / " + total + " ONLINE";
+        } else {
+          dot.classList.add("offline");
+          txt.textContent = "OFFLINE \u2022 0 / " + total + " ONLINE";
+        }
+      }
+      if (sync) {
+        sync.textContent = "Auto-refresh: 2s \u2022 Updated " + nowIstClock() + " IST";
+      }
+
+      var host = getMainHost();
+      var matched = applyToTables(devices, host);
+      applyToCardsFallback(devices, matched, host);
+    }
+
+    async function pollDevices() {
+      if (document.hidden || inFlight) return;
+      inFlight = true;
+      try {
+        var res = await fetch("/api/rfid-devices/status?_=" + Date.now(), {
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        if (!res.ok || (res.headers.get("content-type") || "").indexOf("application/json") === -1) return;
+        var data = await res.json();
+        if (!data.success || !Array.isArray(data.devices)) return;
+        lastDevices = data.devices;
+        renderDevices(lastDevices);
+      } catch (_err) {
+      } finally {
+        inFlight = false;
+      }
+    }
+
+    function init() {
+      ensureMonitorBar();
+      pollDevices();
+      setInterval(pollDevices, 2000);
+      setInterval(function () {
+        if (lastDevices.length) renderDevices(lastDevices);
+      }, 10000);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) pollDevices();
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init);
+    } else {
+      init();
+    }
+  })();
+</script>
+<!-- AX_DEVICES_LIVE_END -->
 </body>
 
 </html>

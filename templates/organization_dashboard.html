@@ -223,9 +223,9 @@
                     </div>
 
                     <div class="hero-meta-row">
-                        <span class="status-chip live">
-                            <span class="pulse-dot"></span>
-                            {% set hero_devices = stats.get('devices', 0) or 0 %}LIVE &bull; {{ hero_devices }} SCANNER{% if hero_devices != 1 %}S{% endif %}
+                        <span class="status-chip live" id="axHeroLiveChip">
+                            <span class="pulse-dot" id="axHeroLiveDot"></span>
+                            {% set hero_devices = stats.get('devices', 0) or 0 %}<span id="axHeroLiveText">CHECKING SCANNERS...</span>
                         </span>
                         <span class="status-chip clock" id="heroClock" style="display:none !important;">SYNCING...</span>
                         <button type="button" class="code-chip" id="heroCopyBtn" style="display:none !important;" data-code="{{ organization[3] }}">
@@ -249,7 +249,7 @@
 {% set dash_offset = circumference - (circumference * (pct / 100)) %}
 
                 <section class="kpi-row">
-                    <div class="kpi-card blue">
+                    <a href="/students" class="kpi-card blue ax-kpi-link">
                         <div class="kpi-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -257,11 +257,11 @@
                             </svg>
                         </div>
                         <div class="kpi-label">Total People</div>
-                        <div class="kpi-value">{{ people_total }}</div>
+                        <div class="kpi-value" id="axKpiPeople">{{ people_total }}</div>
                         <div class="kpi-sub">Enrolled in workspace</div>
-                    </div>
+                    </a>
 
-                    <div class="kpi-card emerald">
+                    <a href="/attendance" class="kpi-card emerald ax-kpi-link">
                         <div class="kpi-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
@@ -269,11 +269,11 @@
                             </svg>
                         </div>
                         <div class="kpi-label">Present Today</div>
-                        <div class="kpi-value">{{ present_total }} / {{ people_total }}</div>
-                        <div class="kpi-sub">{{ pct }}% attendance rate</div>
-                    </div>
+                        <div class="kpi-value" id="axKpiPresent">{{ present_total }} / {{ people_total }}</div>
+                        <div class="kpi-sub" id="axKpiPresentSub">{{ pct }}% attendance rate</div>
+                    </a>
 
-                    <div class="kpi-card purple">
+                    <a href="/create-session" class="kpi-card purple ax-kpi-link">
                         <div class="kpi-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="4" width="18" height="18" rx="2"/>
@@ -283,11 +283,11 @@
                             </svg>
                         </div>
                         <div class="kpi-label">Sessions Today</div>
-                        <div class="kpi-value">{% set ts = stats.get('today_sessions') if stats.get('today_sessions') is not none else stats.get('sessions_today') %}{{ ts | length if ts is iterable and ts is not string else (ts or 0) }}</div>
-                        <div class="kpi-sub">Scheduled today</div>
-                    </div>
+                        <div class="kpi-value" id="axKpiSessions">{{ today_sessions_count }}</div>
+                        <div class="kpi-sub" id="axKpiSessionsSub">{{ 'No sessions scheduled' if today_sessions_count == 0 else 'Scheduled today' }}</div>
+                    </a>
 
-                    <div class="kpi-card amber">
+                    <a href="/rfid-devices" class="kpi-card amber ax-kpi-link">
                         <div class="kpi-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="4" y="4" width="16" height="16" rx="2"/>
@@ -295,25 +295,25 @@
                             </svg>
                         </div>
                         <div class="kpi-label">RFID Devices</div>
-                        <div class="kpi-value">{{ devices_total }} Active</div>
-                        <div class="kpi-sub">Hardware endpoints</div>
-                    </div>
+                        <div class="kpi-value" id="axKpiDevices">{{ devices_total }} Active</div>
+                        <div class="kpi-sub" id="axKpiDevicesSub">Hardware endpoints</div>
+                    </a>
 
                     <div class="donut-card">
                         <div class="donut-wrap">
                             <svg viewBox="0 0 100 100">
                                 <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="9"/>
-                                <circle cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="9"
+                                <circle id="axDonutArc" cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="9"
                                         stroke-linecap="round"
                                         stroke-dasharray="{{ circumference }}"
                                         stroke-dashoffset="{{ dash_offset }}"/>
                             </svg>
                             <div class="donut-center">
-                                <div class="donut-pct">{{ pct }}%</div>
+                                <div class="donut-pct" id="axDonutPct">{{ pct }}%</div>
                                 <div class="donut-tag">PRESENT</div>
                             </div>
                         </div>
-                        <div class="donut-caption">{{ present_total }} Present &bull; {{ (people_total - present_total) if people_total > present_total else 0 }} Remaining</div>
+                        <div class="donut-caption" id="axDonutCaption">{{ present_total }} Present &bull; {{ (people_total - present_total) if people_total > present_total else 0 }} Remaining</div>
                     </div>
                 </section>
 
@@ -330,7 +330,8 @@
                             <a href="/attendance" class="panel-link">View all &rarr;</a>
                         </div>
 
-                        {% if today_sessions_list %}
+                        <div id="axSessionsBody">
+{% if today_sessions_list %}
                             <div class="session-list">
                                 {% for s in today_sessions_list if s %}
                                     {% set s_subj = s['subject'] if s is mapping else s[1] %}
@@ -361,6 +362,7 @@
                                 <p>Attendance sessions will appear here when they are scheduled.</p>
                             </div>
                         {% endif %}
+</div>
                     </div>
 
                     <!-- LIVE RFID ACTIVITY -->
@@ -376,7 +378,8 @@
                             </span>
                         </div>
 
-                        {% if recent_activity_list %}
+                        <div id="axActivityBody">
+{% if recent_activity_list %}
                             <div class="activity-list">
                                 {% for act in recent_activity_list if act %}
                                     {% set a_name = act['student_name'] if act is mapping else act[0] %}
@@ -388,7 +391,7 @@
                                     <div class="activity-item">
                                         <div>
                                             <div class="item-title">{{ a_name }} &bull; {{ a_uid }}</div>
-                                            <div class="item-meta">{{ a_subj }}{% if a_type %} &bull; {{ a_type }}{% endif %}{% if a_time %} &bull; {{ a_time }}{% endif %}</div>
+                                            <div class="item-meta">{{ a_subj }}{% if a_type %} &bull; {{ a_type }}{% endif %}{% if a_time %} &bull; <span class="ax-ts" data-ts="{{ a_time }}">{{ a_time }}</span>{% endif %}</div>
                                         </div>
                                         <span class="badge-pill {% if a_status|lower == 'present' %}ok{% elif a_status|lower == 'absent' %}ax-status-absent{% else %}info{% endif %}">{{ a_status }}</span>
                                     </div>
@@ -403,6 +406,7 @@
                                 <p>Recent attendance scans will appear here automatically.</p>
                             </div>
                         {% endif %}
+</div>
                     </div>
 
                 </section>
@@ -850,8 +854,24 @@
 <!-- AX_GUIDE_END -->
 
 
-<!-- AX_STATUS_START -->
+
+<!-- AX_LIVE_START -->
 <style>
+  a.ax-kpi-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  a.ax-kpi-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+    border-color: rgba(96, 165, 250, 0.45);
+  }
+  #axDonutArc {
+    transition: stroke-dashoffset 0.6s ease;
+  }
   .badge-pill.ax-status-done {
     background: rgba(148, 163, 184, 0.14);
     color: #cbd5e1;
@@ -862,9 +882,122 @@
     color: #fca5a5;
     border: 1px solid rgba(248, 113, 113, 0.30);
   }
+  .badge-pill.ax-status-final {
+    background: rgba(129, 140, 248, 0.16);
+    color: #c7d2fe;
+    border: 1px solid rgba(129, 140, 248, 0.32);
+  }
+  .status-chip.live.ax-live-offline {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #fcd34d;
+  }
+  .status-chip.live.ax-live-offline .pulse-dot {
+    background: #f59e0b;
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+    animation: none;
+  }
+  .status-chip.live.ax-live-empty {
+    background: rgba(148, 163, 184, 0.12);
+    border-color: rgba(148, 163, 184, 0.28);
+    color: #cbd5e1;
+  }
+  .status-chip.live.ax-live-empty .pulse-dot {
+    background: #94a3b8;
+    animation: none;
+  }
+  @keyframes axFlash {
+    0% { background: rgba(16, 185, 129, 0.28); }
+    100% { background: transparent; }
+  }
+  .ax-row-flash {
+    animation: axFlash 1.8s ease-out;
+    border-radius: 10px;
+  }
+  #axToastHost {
+    position: fixed;
+    top: 76px;
+    right: 22px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .ax-toast {
+    min-width: 260px;
+    max-width: 340px;
+    background: #0f172a;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-left: 4px solid #10b981;
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: #f1f5f9;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+    font-family: inherit;
+    opacity: 0;
+    transform: translateX(20px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .ax-toast.show { opacity: 1; transform: translateX(0); }
+  .ax-toast-title { font-size: 13.5px; font-weight: 700; color: #34d399; }
+  .ax-toast-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
 </style>
+<div id="axToastHost" aria-live="polite"></div>
 <script>
   (function () {
+    var CIRCUMFERENCE = 251.2;
+    var lastTopScanId = null;
+    var scanInitialized = false;
+
+    function esc(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    function parseUtcTs(ts) {
+      if (!ts) return null;
+      var s = String(ts).trim();
+      if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) {
+        s = s.replace(" ", "T") + "Z";
+      } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(s)) {
+        s = s + "Z";
+      }
+      var d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatIST(ts) {
+      var d = parseUtcTs(ts);
+      if (!d) return ts || "";
+      var now = new Date();
+      var dayFmt = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+      });
+      var timeFmt = new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true
+      });
+      var timeStr = timeFmt.format(d).toUpperCase();
+      if (dayFmt.format(d) === dayFmt.format(now)) {
+        return "Today \u2022 " + timeStr;
+      }
+      var dateFmt = new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata", day: "numeric", month: "short"
+      });
+      return dateFmt.format(d) + " \u2022 " + timeStr;
+    }
+
+    function formatAllTimestamps() {
+      document.querySelectorAll(".ax-ts").forEach(function (el) {
+        var raw = el.getAttribute("data-ts");
+        if (raw) {
+          el.textContent = formatIST(raw);
+          el.title = "UTC: " + raw;
+        }
+      });
+    }
+
     function toMinutes(t) {
       var m = /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i.exec((t || "").trim());
       if (!m) return null;
@@ -877,14 +1010,36 @@
       }
       return h * 60 + min;
     }
+
+    function getIstCurrentMinutes() {
+      var parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(new Date());
+      var hh = 0, mm = 0;
+      parts.forEach(function (p) {
+        if (p.type === "hour") hh = parseInt(p.value, 10) % 24;
+        if (p.type === "minute") mm = parseInt(p.value, 10);
+      });
+      return hh * 60 + mm;
+    }
+
     function updateSessionBadges() {
-      var now = new Date();
-      var cur = now.getHours() * 60 + now.getMinutes();
+      var cur = getIstCurrentMinutes();
       document.querySelectorAll(".ax-session-status").forEach(function (el) {
+        var dbStatus = (el.dataset.dbStatus || "").trim();
+        el.classList.remove("info", "ok", "ax-status-done", "ax-status-final");
+        if (dbStatus === "Finalized") {
+          el.textContent = "Finalized";
+          el.classList.add("ax-status-final");
+          return;
+        }
         var start = toMinutes(el.dataset.start);
         var end = toMinutes(el.dataset.end);
-        if (start === null || end === null || end < start) return;
-        el.classList.remove("info", "ok", "ax-status-done");
+        if (start === null || end === null || end < start) {
+          el.textContent = dbStatus || "Scheduled";
+          el.classList.add("info");
+          return;
+        }
         if (cur < start) {
           el.textContent = "Scheduled";
           el.classList.add("info");
@@ -897,11 +1052,194 @@
         }
       });
     }
+
+    function showToast(title, sub) {
+      var host = document.getElementById("axToastHost");
+      if (!host) return;
+      var card = document.createElement("div");
+      card.className = "ax-toast";
+      card.innerHTML = '<div class="ax-toast-title">' + esc(title) + '</div><div class="ax-toast-sub">' + esc(sub) + '</div>';
+      host.appendChild(card);
+      requestAnimationFrame(function () { card.classList.add("show"); });
+      setTimeout(function () {
+        card.classList.remove("show");
+        setTimeout(function () { card.remove(); }, 300);
+      }, 4200);
+    }
+
+    function renderSessions(list) {
+      var box = document.getElementById("axSessionsBody");
+      if (!box) return;
+      if (!list || !list.length) {
+        box.innerHTML =
+          '<div class="empty-state">' +
+          '  <div class="empty-icon">' +
+          '    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '      <rect x="3" y="4" width="18" height="18" rx="2"/>' +
+          '      <line x1="16" y1="2" x2="16" y2="6"/>' +
+          '      <line x1="8" y1="2" x2="8" y2="6"/>' +
+          '      <line x1="3" y1="10" x2="21" y2="10"/>' +
+          '    </svg>' +
+          '  </div>' +
+          '  <h4>No sessions today</h4>' +
+          '  <p>Attendance sessions will appear here when they are scheduled.</p>' +
+          '</div>';
+        return;
+      }
+      var html = '<div class="session-list">';
+      list.forEach(function (s) {
+        var meta = esc(s.start_time) + " &ndash; " + esc(s.end_time);
+        if (s.session_type) meta += " &bull; " + esc(s.session_type);
+        if (s.room) meta += " &bull; " + esc(s.room);
+        html +=
+          '<div class="session-item">' +
+          '  <div>' +
+          '    <div class="item-title">' + esc(s.subject) + '</div>' +
+          '    <div class="item-meta">' + meta + '</div>' +
+          '  </div>' +
+          '  <span class="badge-pill info ax-session-status" data-start="' + esc(s.start_time) + '" data-end="' + esc(s.end_time) + '" data-db-status="' + esc(s.status) + '">Scheduled</span>' +
+          '</div>';
+      });
+      html += '</div>';
+      box.innerHTML = html;
+      updateSessionBadges();
+    }
+
+    function renderActivity(list, newScanIds) {
+      var box = document.getElementById("axActivityBody");
+      if (!box) return;
+      if (!list || !list.length) {
+        box.innerHTML =
+          '<div class="radar-idle">' +
+          '  <div class="radar-ring"><div class="radar-core"></div></div>' +
+          '  <h4>Waiting for RFID scan...</h4>' +
+          '  <p>Recent attendance scans will appear here automatically.</p>' +
+          '</div>';
+        return;
+      }
+      var html = '<div class="activity-list">';
+      list.forEach(function (act) {
+        var st = String(act.status || "Marked");
+        var cls = st.toLowerCase() === "present" ? "ok" : (st.toLowerCase() === "absent" ? "ax-status-absent" : "info");
+        var meta = esc(act.subject);
+        if (act.session_type) meta += " &bull; " + esc(act.session_type);
+        if (act.marked_at) meta += ' &bull; <span class="ax-ts" data-ts="' + esc(act.marked_at) + '">' + esc(formatIST(act.marked_at)) + '</span>';
+        var flash = newScanIds.indexOf(act.id) !== -1 ? " ax-row-flash" : "";
+        html +=
+          '<div class="activity-item' + flash + '">' +
+          '  <div>' +
+          '    <div class="item-title">' + esc(act.student_name) + ' &bull; ' + esc(act.rfid_uid) + '</div>' +
+          '    <div class="item-meta">' + meta + '</div>' +
+          '  </div>' +
+          '  <span class="badge-pill ' + cls + '">' + esc(st) + '</span>' +
+          '</div>';
+      });
+      html += '</div>';
+      box.innerHTML = html;
+    }
+
+    async function pollHeartbeat() {
+      if (document.hidden) return;
+      try {
+        var res = await fetch("/api/rfid-devices/status?_=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
+        if (!res.ok || (res.headers.get("content-type") || "").indexOf("application/json") === -1) return;
+        var data = await res.json();
+        if (!data.success || !Array.isArray(data.devices)) return;
+
+        var total = data.devices.length;
+        var online = data.devices.filter(function (d) { return !!d.hardware_connected; }).length;
+        var chip = document.getElementById("axHeroLiveChip");
+        var txt = document.getElementById("axHeroLiveText");
+        var sub = document.getElementById("axKpiDevicesSub");
+
+        if (chip && txt) {
+          chip.classList.remove("ax-live-offline", "ax-live-empty");
+          if (total === 0) {
+            chip.classList.add("ax-live-empty");
+            txt.textContent = "NO SCANNERS REGISTERED";
+          } else if (online > 0) {
+            txt.textContent = "LIVE \u2022 " + online + " / " + total + " ONLINE";
+          } else {
+            chip.classList.add("ax-live-offline");
+            txt.textContent = "OFFLINE \u2022 0 / " + total + " ONLINE";
+          }
+        }
+        if (sub) {
+          if (total === 0) sub.textContent = "No hardware added";
+          else sub.textContent = online + " online \u2022 " + total + " registered";
+        }
+      } catch (_err) {}
+    }
+
+    async function pollDashboard() {
+      if (document.hidden) return;
+      try {
+        var res = await fetch("/api/dashboard-summary?_=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
+        if (!res.ok || (res.headers.get("content-type") || "").indexOf("application/json") === -1) return;
+        var d = await res.json();
+        if (!d.success) return;
+
+        var elPeople = document.getElementById("axKpiPeople");
+        var elPresent = document.getElementById("axKpiPresent");
+        var elPresentSub = document.getElementById("axKpiPresentSub");
+        var elSessions = document.getElementById("axKpiSessions");
+        var elSessionsSub = document.getElementById("axKpiSessionsSub");
+        var elDevices = document.getElementById("axKpiDevices");
+        var elArc = document.getElementById("axDonutArc");
+        var elPct = document.getElementById("axDonutPct");
+        var elCap = document.getElementById("axDonutCaption");
+
+        if (elPeople) elPeople.textContent = d.people;
+        if (elPresent) elPresent.textContent = d.present + " / " + d.people;
+        if (elPresentSub) elPresentSub.textContent = d.pct + "% attendance rate";
+        if (elSessions) elSessions.textContent = d.sessions;
+        if (elSessionsSub) elSessionsSub.textContent = d.sessions === 0 ? "No sessions scheduled" : "Scheduled today";
+        if (elDevices) elDevices.textContent = d.devices + " Active";
+        if (elArc) elArc.setAttribute("stroke-dashoffset", String(CIRCUMFERENCE - (CIRCUMFERENCE * (d.pct / 100))));
+        if (elPct) elPct.textContent = d.pct + "%";
+        if (elCap) {
+          var rem = d.people > d.present ? (d.people - d.present) : 0;
+          elCap.textContent = d.present + " Present \u2022 " + rem + " Remaining";
+        }
+
+        renderSessions(d.today_sessions || []);
+
+        var acts = d.recent_activity || [];
+        var maxId = acts.reduce(function (mx, a) { return Math.max(mx, Number(a.id || 0)); }, 0);
+        var newIds = [];
+        if (!scanInitialized) {
+          lastTopScanId = maxId;
+          scanInitialized = true;
+        } else if (maxId > lastTopScanId) {
+          acts.forEach(function (a) {
+            if (Number(a.id || 0) > lastTopScanId) {
+              newIds.push(a.id);
+            }
+          });
+          var newest = acts[0];
+          if (newest) {
+            showToast(
+              (newest.student_name || "Student") + " marked " + (newest.status || "Present") + "!",
+              (newest.subject || "Attendance") + " \u2022 " + formatIST(newest.marked_at)
+            );
+          }
+          lastTopScanId = maxId;
+        }
+        renderActivity(acts, newIds);
+      } catch (_err) {}
+    }
+
+    formatAllTimestamps();
     updateSessionBadges();
+    pollHeartbeat();
+    pollDashboard();
     setInterval(updateSessionBadges, 30000);
+    setInterval(pollHeartbeat, 2000);
+    setInterval(pollDashboard, 2500);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { pollHeartbeat(); pollDashboard(); } });
   })();
 </script>
-<!-- AX_STATUS_END -->
+<!-- AX_LIVE_END -->
 
 </body>
 
