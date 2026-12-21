@@ -51,7 +51,7 @@ python app.py
 ### 2. Flash the ESP32 Firmware
 1. Open `firmware/attendx_esp32.ino` in Arduino IDE 2.
 2. Install the `MFRC522` and `LiquidCrystal_I2C` libraries.
-3. Replace `YOUR_WIFI_SSID`, `YOUR_WIFI_PASSWORD`, `YOUR_SERVER_URL`, and `YOUR_DEVICE_SECRET` with your own values.
+3. Replace `YOUR_WIFI_SSID`, `YOUR_WIFI_PASSWORD`, `YOUR_DEVICE_UID`, and `YOUR_DEVICE_SECRET` with your own values, and update `SERVER_BASE_URL` and `ACTIVE_SESSION_ID` if needed.
 4. Select **ESP32 Dev Module**, set Baud Rate to `115200`, and upload.
 
 ## Demo & Screenshots

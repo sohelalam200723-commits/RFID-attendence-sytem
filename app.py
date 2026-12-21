@@ -235,20 +235,21 @@ def organization():
 
 # ORGANIZATION LIST
 @app.route("/organizations")
+@login_required
 def organizations():
-
+    organization_id = session["organization_id"]
     connection = sqlite3.connect("attendance.db")
     cursor = connection.cursor()
-
-    cursor.execute("""
-        SELECT id, name, organization_type, code
-        FROM organizations
-        ORDER BY id DESC
-    """)
-
-    organizations = cursor.fetchall()
-
-    connection.close()
+    try:
+        cursor.execute("""
+            SELECT id, name, organization_type, code
+            FROM organizations
+            WHERE id = ?
+            ORDER BY id DESC
+        """, (organization_id,))
+        organizations = cursor.fetchall()
+    finally:
+        connection.close()
 
     return render_template(
         "organizations.html",
@@ -1818,7 +1819,7 @@ def export_reports_csv():
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=os.environ.get("FLASK_DEBUG") == "1")
 
 
 

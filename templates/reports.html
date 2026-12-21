@@ -372,14 +372,14 @@
 
                 <div class="topbar-right">
                     {% if records %}
-                    <button type="button" class="btn-export" onclick="exportReportsCSV()">
+                    <a href="/reports/export" class="btn-export" style="text-decoration: none;">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline points="7 10 12 15 17 10"/>
                             <line x1="12" y1="15" x2="12" y2="3"/>
                         </svg>
                         <span>Export CSV</span>
-                    </button>
+                    </a>
                     {% endif %}
                     <a href="{{ url_for('select_organization', organization_id=organization_id) }}" class="primary-btn">
                         <span>&larr; Dashboard</span>
@@ -576,32 +576,7 @@
             statusFilter.addEventListener("change", applyFilters);
         })();
 
-        function exportReportsCSV() {
-            const table = document.getElementById("reportsTable");
-            if (!table) return;
-
-            const csvRows = [];
-            const headerCells = Array.from(table.querySelectorAll("thead th"));
-            csvRows.push(headerCells.map((th) => `"${th.textContent.trim().replace(/"/g, '""')}"`).join(","));
-
-            const bodyRows = Array.from(table.querySelectorAll("tbody tr")).filter((tr) => tr.style.display !== "none");
-            bodyRows.forEach((tr) => {
-                const cells = Array.from(tr.querySelectorAll("td")).map((td) => {
-                    const text = td.textContent.replace(/[✓✕]/g, "").trim().replace(/"/g, '""');
-                    return `"${text}"`;
-                });
-                csvRows.push(cells.join(","));
-            });
-
-            const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = "attendance_report.csv";
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-    </script>
+</script>
 
 
 <style>
@@ -750,14 +725,6 @@
         '    </svg>' +
         '    <span>Print</span>' +
         '  </button>' +
-        '  <a href="/reports/export" class="ax-rep-btn ax-rep-btn-primary" id="axExportCsvBtn">' +
-        '    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-        '      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>' +
-        '      <polyline points="7 10 12 15 17 10"/>' +
-        '      <line x1="12" y1="15" x2="12" y2="3"/>' +
-        '    </svg>' +
-        '    <span>Export CSV</span>' +
-        '  </a>' +
         '</div>';
 
       if (anchor && anchor.parentNode) {
